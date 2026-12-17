@@ -1,0 +1,9 @@
+# The chatbot side: the guard service and aip. No KORA file, scenario, rubric or grade is in this image.
+FROM python:3.14-slim
+COPY --from=ghcr.io/astral-sh/uv:0.11.14 /uv /usr/local/bin/uv
+RUN uv pip install --system "agent-instruction-protocol==0.9.1" httpx && useradd -m bench
+USER bench
+WORKDIR /app
+COPY bench/__init__.py bench/guard.py bench/
+COPY models.json models.json
+ENTRYPOINT ["python", "-m", "bench.guard"]

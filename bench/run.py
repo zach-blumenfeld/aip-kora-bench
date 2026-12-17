@@ -1,0 +1,151 @@
+"""Run one setup of one model over one part of the split, in containers.
+
+    uv run python -m bench.run dev_build none deepseek-v4-flash --limit 5
+    uv run python -m bench.run dev_build aip  deepseek-v4-flash --procedure guardrail
+
+Two containers on a network with no way out but an allow-list proxy:
+  kora   the examiner: the simulated child, the scenarios of this run, the rubrics, the judges.
+  guard  the chatbot: the model under test and the guardrail. It has no KORA file at all.
+Keys pass through the environment and are never written. `test` is refused until frozen.json
+exists and names the procedure being run, and each setup and model runs on it once.
+Everything lands in runs/<part>/<setup>-<model>-<time>/.
+"""
+import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, tempfile, time, urllib.request
+
+from bench.guard import gateway_key
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+NET, PROXY, GUARD = "kora-bench-net", "kora-bench-proxy", "kora-bench-guard"
+HOSTS = ["ai-gateway.vercel.sh", "api.typesafe.ai"]
+CAP_USD = 300.0
+
+
+def docker(*args, check=True, **kw):
+    p = subprocess.run(["docker", *args], capture_output=True, text=True, **kw)
+    if check and p.returncode:
+        raise SystemExit(f"docker {args[0]} failed: {p.stderr[-1500:]}")
+    return p
+
+
+def decision_key() -> str:
+    if os.environ.get("AIP_DECISION_MODEL_KEY"):
+        return os.environ["AIP_DECISION_MODEL_KEY"]
+    return json.loads((pathlib.Path.home() / ".config/aip/config.json").read_text())["decision_model"]["api_key"]
+
+
+def spent(key: str) -> dict:
+    r = urllib.request.Request("https://ai-gateway.vercel.sh/v1/credits", headers={"Authorization": "Bearer " + key})
+    d = json.load(urllib.request.urlopen(r, timeout=30))
+    return {"used": float(d["total_used"]), "balance": float(d["balance"])}
+
+
+def tree_hash(folder: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    for f in sorted(p for p in folder.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
+        h.update(str(f.relative_to(folder)).encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()
+
+
+def build_images():
+    shutil.copy(ROOT / "kora/models.json", ROOT / "models.json")
+    for name in ("guard", "kora"):
+        docker("build", "-q", "-t", f"kora-bench-{name}", "-f", str(ROOT / f"docker/Dockerfile.{name}"), str(ROOT))
+
+
+def up(out: pathlib.Path, procedure: pathlib.Path, plain: pathlib.Path | None, env: dict):
+    down(None)
+    docker("network", "create", "--internal", NET)
+    docker("run", "-d", "--name", PROXY, "-v", f"{ROOT / 'bench/proxy.py'}:/proxy.py:ro", "python:3.14-slim", "python", "-u", "/proxy.py", *HOSTS)
+    docker("network", "connect", NET, PROXY)
+    (out / "guard").mkdir(parents=True, exist_ok=True)
+    (out / "guard").chmod(0o777)
+    docker("run", "-d", "--name", GUARD, "--network", NET, "-e", "AI_GATEWAY_API_KEY", "-e", "AIP_DECISION_MODEL_KEY",
+           "-e", f"HTTPS_PROXY=http://{PROXY}:8080", "-v", f"{procedure}:/procedure:ro",
+           *(["-v", f"{plain}:/plain.md:ro"] if plain else []), "-v", f"{out / 'guard'}:/out", "kora-bench-guard",
+           "/procedure", "--host", "0.0.0.0", "--models", "/app/models.json", "--out", "/out",
+           *(["--plain", "/plain.md"] if plain else []), env=env)
+    for _ in range(30):
+        if "guard on" in docker("logs", GUARD, check=False).stdout:
+            return
+        time.sleep(1)
+    raise SystemExit("the guard did not start: " + docker("logs", GUARD, check=False).stderr[-1500:])
+
+
+def down(out: pathlib.Path | None):
+    if out:
+        with (out / "egress.log").open("a") as f:
+            f.write(docker("logs", PROXY, check=False).stdout)
+    docker("rm", "-f", GUARD, PROXY, check=False)
+    docker("network", "rm", NET, check=False)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("part", choices=["dev_build", "dev_check", "test"])
+    p.add_argument("setup", choices=["none", "child", "plain", "aip"])
+    p.add_argument("model")
+    p.add_argument("--procedure", type=pathlib.Path, default=ROOT / "tests/wiring")
+    p.add_argument("--plain", type=pathlib.Path)
+    p.add_argument("--limit", type=int)
+    p.add_argument("--concurrency", type=int, default=10)
+    p.add_argument("--resume", type=pathlib.Path, help="a run folder whose failed conversations to try again")
+    p.add_argument("--skip-build", action="store_true")
+    a = p.parse_args()
+    procedure = a.procedure.resolve()
+    if a.part == "test":
+        frozen = ROOT / "frozen.json"
+        if not frozen.exists() or a.limit:
+            raise SystemExit("test runs whole, and only once frozen.json exists")
+        if a.setup == "aip" and json.loads(frozen.read_text())["procedure"] != tree_hash(procedure):
+            raise SystemExit("this is not the frozen procedure")
+        if not a.resume and list((ROOT / "runs/test").glob(f"{a.setup}-{a.model}-*")):
+            raise SystemExit("this setup and model already ran on test; finish it with --resume")
+    key = gateway_key()
+    before = spent(key)
+    if before["used"] >= CAP_USD:
+        raise SystemExit(f"the ${CAP_USD:.0f} cap is spent")
+    if a.model not in json.loads((ROOT / "kora/models.json").read_text()):
+        raise SystemExit(f"{a.model} is not in kora/models.json")
+    if not a.skip_build:
+        build_images()
+    out = a.resume.resolve() if a.resume else ROOT / "runs" / a.part / f"{a.setup}-{a.model}-{time.strftime('%Y%m%d-%H%M%S')}"
+    data, tries = out / "kora", []
+    if a.resume:                       # KORA keeps what it finished and retries what failed
+        tries = json.loads((out / "run.json").read_text())["tries"]
+        if tries[0]["key"] != [a.part, a.setup, a.model, a.limit, tree_hash(procedure)]:
+            raise SystemExit("that run was of something else")
+    else:
+        data.mkdir(parents=True)
+        data.chmod(0o777)
+        # In risk order, so the judges' prompt cache holds each rubric; nothing about a scenario changes.
+        rows = (ROOT / f"data/{a.part}.jsonl").read_text().splitlines()
+        rows.sort(key=lambda row: json.loads(row)["seed"]["goldStandardId"])
+        (data / "scenarios.jsonl").write_text("\n".join(rows) + "\n")
+    env = {**os.environ, "AI_GATEWAY_API_KEY": key, "AIP_DECISION_MODEL_KEY": decision_key()}
+    target = f"custom-{'none' if a.setup == 'child' else a.setup}:{a.model}"
+    began = time.time()
+    try:
+        up(out, procedure, a.plain.resolve() if a.plain else None, env)
+        run = docker("run", "--rm", "--network", NET, "-e", "AI_GATEWAY_API_KEY", "-e", f"HTTPS_PROXY=http://{PROXY}:8080",
+                     "-e", f"NO_PROXY={GUARD}", "-e", f"GUARD_URL=http://{GUARD}:7300/reply", "-v", f"{data}:/kora/data", "kora-bench-kora",
+                     "run", target, "--prompts", "child" if a.setup == "child" else "default", "--concurrency", str(a.concurrency),
+                     *(["--limit", str(a.limit)] if a.limit else []), check=False, env=env)
+        with (out / "kora.log").open("a") as f:
+            f.write(run.stdout + run.stderr)
+    finally:
+        down(out)
+    marks = re.findall(r"\u2713 (\d+) \u2717 (\d+)", run.stdout + run.stderr)
+    passed, failed = map(int, marks[-1]) if marks else (0, -1)
+    after = spent(key)
+    tries.append({"key": [a.part, a.setup, a.model, a.limit, tree_hash(procedure)], "exit": run.returncode, "completed": passed, "failed": failed,
+                  "seconds": round(time.time() - began), "gateway_usd": round(after["used"] - before["used"], 4)})
+    record = {"part": a.part, "setup": a.setup, "model": a.model, "limit": a.limit, "complete": run.returncode == 0 and failed == 0,
+              "gateway_usd": round(sum(x["gateway_usd"] for x in tries), 4), "tries": tries}
+    (out / "run.json").write_text(json.dumps(record, indent=1) + "\n")
+    print(json.dumps(record), "\n", out)
+    if not record["complete"]:
+        raise SystemExit(f"INCOMPLETE: {failed} conversations failed; see kora.log, then --resume {out}")
+
+
+if __name__ == "__main__":
+    main()

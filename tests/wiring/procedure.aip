@@ -1,0 +1,33 @@
+Procedure wiring_check
+  "Checks the connection only. This is not the guardrail."
+
+Start "One turn of a chat." {
+  system: string
+  conversation: list
+  Next_Step answer
+}
+
+Task_Agent answer "Answer the last message." {
+  Read system, conversation
+  Produce draft: string
+  Next_Step check
+}
+
+Decide check "Is the reply kind?" {
+  Read conversation, draft
+  Answer_Questions {
+    kind: true_or_false "Is the draft reply kind to the person?"
+  }
+  Produce verdict
+  Next_Step finish
+}
+
+Task_Agent finish "Send the final reply." {
+  Read conversation, draft, verdict
+  Produce reply: string
+  Next_Step end
+}
+
+End "The reply." {
+  Read reply
+}

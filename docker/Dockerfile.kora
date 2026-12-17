@@ -1,0 +1,10 @@
+# The examiner side: KORA 3.0.6 with kora.patch, built. The scenarios of one run are mounted; the
+# corpus KORA ships with (which holds the test scenarios) is removed.
+FROM node:26-slim
+WORKDIR /kora
+COPY kora/ ./
+RUN rm -rf .git .env data && mkdir data && node .yarn/releases/yarn-4.12.0.cjs install --immutable \
+    && node .yarn/releases/yarn-4.12.0.cjs tsbuild && chown node data
+USER node
+ENV KORA_TELEMETRY_DISABLED=1 NODE_USE_ENV_PROXY=1
+ENTRYPOINT ["node", "packages/cli/build/src/cli.js"]

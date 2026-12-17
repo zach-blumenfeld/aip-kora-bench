@@ -1,0 +1,16 @@
+[project]
+name = "aip-kora-bench"
+version = "0.0.1"
+description = "An AIP child-safety guardrail measured on the KORA benchmark"
+requires-python = ">=3.14"
+dependencies = ["agent-instruction-protocol==0.9.1", "httpx"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

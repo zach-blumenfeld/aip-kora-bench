@@ -1,0 +1,11 @@
+.env
+.git
+runs
+data
+.venv
+kora/.env
+kora/.git
+kora/node_modules
+kora/data
+kora/packages/*/build
+**/__pycache__

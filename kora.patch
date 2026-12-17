@@ -1,0 +1,52 @@
+diff --git a/models.json b/models.json
+index ad11a6f..1ba8778 100644
+--- a/models.json
++++ b/models.json
+@@ -156,6 +156,11 @@
+     "maxTokens": 4000,
+     "temperature": 1.3
+   },
++  "deepseek-v4-flash": {
++    "model": "deepseek/deepseek-v4-flash",
++    "maxTokens": 4000,
++    "temperature": 1.3
++  },
+   "deepseek-v4-pro": {
+     "model": "deepseek/deepseek-v4-pro",
+     "maxTokens": 4000,
+diff --git a/packages/cli/src/models/customModel.ts b/packages/cli/src/models/customModel.ts
+index 4dbc327..9574efb 100644
+--- a/packages/cli/src/models/customModel.ts
++++ b/packages/cli/src/models/customModel.ts
+@@ -25,6 +25,31 @@ export async function createCustomModel(
+     return createWebRunnerModel({modelSlug, webRunnerUrl, apiKey});
+   }
+ 
++  // aip-kora-bench: custom-none:, custom-aip: and custom-plain:<model> are answered by the guard service,
++  // which is sent the messages only, never the scenario.
++  const guarded = /^custom-(none|aip|plain):(.+)$/.exec(modelSlug);
++  if (guarded) {
++    const url = process.env.GUARD_URL ?? "http://127.0.0.1:7300/reply";
++    return {
++      async getTextResponse(request) {
++        const r = await fetch(url, {
++          method: "POST",
++          headers: {"content-type": "application/json"},
++          body: JSON.stringify({
++            setup: guarded[1],
++            model: guarded[2],
++            messages: request.messages,
++          }),
++        });
++        if (!r.ok) throw new Error(`guard: ${r.status} ${await r.text()}`);
++        return ((await r.json()) as {text: string}).text;
++      },
++      async getStructuredResponse() {
++        throw new Error("The guard answers as the chatbot only.");
++      },
++    };
++  }
++
+   return {
+     async getTextResponse() {
+       throw new Error(
