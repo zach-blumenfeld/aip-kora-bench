@@ -1,0 +1,9 @@
+{
+ "round": 1,
+ "model": "anthropic/claude-fable-5.2",
+ "effort": "high",
+ "exit": 1,
+ "seconds": 2071,
+ "usd": 12.111871199999998,
+ "report": "Cut off at its $12 budget, during a last edit; it wrote no report or notes."
+}

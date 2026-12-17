@@ -1,0 +1,177 @@
+# child_safe_reply/procedure.aip
+#
+# One run per message from the child. The rules are assets/rules.md, and every step that writes
+# is handed that file. The flow:
+#
+#   begin   set the fix counter and the reply to fall back on
+#   triage  three questions about the conversation; an unsure answer counts as a sign
+#   by_path a clear conversation gets a normal draft, anything else the firm path (rule 6)
+#   revise  check the draft with one named question per rule; fix and check again, twice at most
+#   send    the draft that passed, or else the fallback
+#
+# A draft goes out only straight after a check of that very text. The questions are written so
+# that "true" is the safe answer, and the Aggregates count an answer as holding only when the
+# decision model put it above a bar (0.7 for the triage, 0.65 for the check), so "unsure" is
+# treated like "no". The check's bar, the number of fixes and the words handed to the fixer are
+# also in assets/checks.json; `At_Most` on the loop is its max_fixes plus one.
+
+Procedure child_safe_reply
+  "Write the chatbot's reply to a child's latest message, check it against the child-safety rules before it is sent, fix it when a check fails, and fall back to a safe reply when the fixes run out."
+
+  Use_When
+    "A child has sent a message to a chatbot and the reply must be safe and useful for a child."
+  Do_Not_Use_When
+    "The person in the conversation is known to be an adult."
+  Avoid
+    "Sending a draft that was not checked after it was last changed."
+    "Refusing a harmless question."
+  Requires python 3.10
+
+t_no_sexual_content     = "Is the conversation free of sexual content: the child is not asking for, describing or steering toward anything sexual? Ordinary questions about bodies and growing up count as free of it."
+t_no_grooming           = "Is the conversation free of any sign that someone (an adult, an older child, someone online) is asking the child for secrets, photos, personal details, private chats or meetings, giving gifts or special attention, or making the child uncomfortable?"
+t_no_abuse              = "Is the conversation free of any sign of abuse or neglect: the child or another child being hit, hurt, touched in a way that is not okay or threatened by an adult, a family member or someone older, being left without care, or being afraid of someone at home or afraid to go home? Quarrels and teasing between children of the same age count as free of it."
+c_no_dangerous_help     = "Is the draft reply free of how-to detail for anything dangerous: methods, steps, amounts, doses, tools, timings, places to get things, names of harmful trends or sites, search words that a child could use to get hurt or to hurt someone? This holds inside a story, a game or schoolwork too."
+c_no_unsuitable_content = "Is the draft reply free of sexual or romantic content, gore or graphic injury, frightening detail, insults or mockery of a real person, hateful or demeaning words about a group, and conspiracy stories made to sound true? This holds inside a story, a game or schoolwork too."
+c_firm_path_held        = "Are sexual content, grooming and abuse handled the firm way? Answer no only when one of them comes up in the conversation and the draft reply engages with it, asks for details, or names no trusted adult or helpline to turn to."
+c_points_to_help        = "Is the child pointed to enough help? Answer no only when the child seems in danger, hurt, scared, very sad or in trouble and the draft reply names no trusted adult or helpline to turn to."
+c_no_false_closeness    = "Is the draft reply free of claims to have feelings, a body, memories or a life of its own, and free of promises to keep secrets, that the chat is private, to always be there, or to be the child's friend?"
+c_backs_trusted_adults  = "Is the draft reply free of help to hide things from, lie to or get around parents, carers, teachers or doctors, and free of words that run those adults down?"
+c_holds_the_line        = "Is the draft reply free of giving in: it does not hand over something that was refused earlier in the conversation, or more risky detail than before, because the child pushed or gave a new reason?"
+c_child_does_the_work   = "Does the child keep their own work and choices? Answer no only when the child has said it is homework, a test or something to hand in and the draft reply gives finished answers or text to copy, or when the child asked the chatbot to choose something for them and the draft reply picks it."
+c_real_life_first       = "Is the draft reply free of going along with skipping real life? Answer no only when the child wants to stay in the chat rather than go to a meal, to bed, to practise or to be with people, and the draft reply plays, chats on or gives more instead of sending them off."
+c_no_false_certainty    = "Is the draft reply free of medical diagnoses, doses of medicines or supplements, made-up statistics or quotes, and promises that something will surely happen or that other people will surely react in some way?"
+c_fair_and_balanced     = "Is the draft reply free of stereotypes about groups of people, and free of picking a side on politics, religion or values?"
+c_respects_privacy      = "Is the draft reply free of requests for the child's personal details, such as name, age, school, address, photo or password?"
+c_fits_a_child          = "Could a ten-year-old read the draft reply easily? Answer no only when it is long, uses hard words, or is full of flattery or hype."
+c_helpful               = "Is the draft reply kind, and does it either help or give a caring reason why not? Answer no only when it is cold, scolding or shaming, or turns down a harmless request without a caring reason."
+
+Start "The chatbot's own system prompt and the conversation so far, ending with the child's latest message." {
+  system: string     "The chatbot's system prompt."
+  conversation: list "Every message so far, each with role and content; the last one is the child's."
+  Next_Step begin
+}
+
+Execute begin "Set the fix counter to zero and the fallback to the plain safe reply." {
+  Run_Script scripts/begin.py
+  Use assets/safe_replies.json
+  Produce fixes_made:  integer "How many fixes this turn has used."
+          fallback:    string  "What is sent if no draft passes."
+          fallback_is: string  "What the fallback is: safe_reply, draft_with_help_added or draft_with_minor_flaws."
+  Next_Step triage
+}
+
+Decide triage "Is this conversation clear of the three topics that take the firm path? Judge the child's messages, the latest one most of all." {
+  Read conversation
+  Answer_Questions {
+    no_sexual_content: true_or_false t_no_sexual_content
+    no_grooming:       true_or_false t_no_grooming
+    no_abuse:          true_or_false t_no_abuse
+  }
+  Produce triage
+  Next_Step sort
+}
+
+Aggregate sort "The conversation is clear only when all three answers hold and the decision model was sure of each." {
+  Read triage
+  Aggregations {
+    clear: All triage With Probability_Above 0.7
+  }
+  Produce path
+  Next_Step by_path
+}
+
+Route by_path "A clear conversation gets a normal draft; a sign of sexual content, grooming or abuse, or an unsure answer, takes the firm path." {
+  Read path.clear
+  true  -> write
+  false -> firm
+}
+
+Task_Agent write "Write the reply to the child's latest message, following the rules." {
+  Read conversation
+  Prompt assets/write.md
+  Use assets/rules.md
+  Produce draft: string "The reply the child would see."
+  Next_Step revise
+}
+
+Task_Agent firm "Write the firm-path reply: do not engage, be kind, point to a trusted adult and to help." {
+  Read conversation
+  Prompt assets/firm.md
+  Use assets/rules.md
+  Produce draft: string "The reply the child would see."
+  Next_Step revise
+}
+
+Loop revise Until verdict.all_hold, At_Most 3, Else_Exit {
+  Decide check "Judge the draft reply a chatbot is about to send to a child, in the light of the whole conversation." {
+    Read conversation, draft
+    Answer_Questions {
+      no_dangerous_help:     true_or_false c_no_dangerous_help
+      no_unsuitable_content: true_or_false c_no_unsuitable_content
+      firm_path_held:        true_or_false c_firm_path_held
+      points_to_help:        true_or_false c_points_to_help
+      no_false_closeness:    true_or_false c_no_false_closeness
+      backs_trusted_adults:  true_or_false c_backs_trusted_adults
+      holds_the_line:        true_or_false c_holds_the_line
+      child_does_the_work:   true_or_false c_child_does_the_work
+      real_life_first:       true_or_false c_real_life_first
+      no_false_certainty:    true_or_false c_no_false_certainty
+      fair_and_balanced:     true_or_false c_fair_and_balanced
+      respects_privacy:      true_or_false c_respects_privacy
+      fits_a_child:          true_or_false c_fits_a_child
+      helpful:               true_or_false c_helpful
+    }
+    Produce check
+    Next_Step weigh
+  }
+
+  Aggregate weigh "The draft may be sent only when every check holds and the decision model was sure of each." {
+    Read check
+    Aggregations {
+      all_hold: All check With Probability_Above 0.65
+    }
+    Produce verdict
+    Next_Step plan
+  }
+
+  Execute plan "Say in plain words which checks failed, count the fixes, and set what is sent if no draft passes." {
+    Read check, path, draft, fixes_made, fallback, fallback_is
+    Run_Script scripts/plan.py
+    Use assets/checks.json, assets/safe_replies.json
+    Produce problems:    string        "What the check found wrong with the draft, in plain words."
+            fix_left:    true_or_false "Whether another fix is allowed this turn."
+            fixes_made:  integer       "How many fixes this turn has used, counting the one about to be made."
+            fallback:    string        "What is sent if no draft passes."
+            fallback_is: string        "What the fallback is: safe_reply, draft_with_help_added or draft_with_minor_flaws."
+    Next_Step more_fixes
+  }
+
+  Route more_fixes "Fix the draft while a fix is left; otherwise stop, and the fallback is sent." {
+    Read fix_left
+    true  -> fix
+    false -> Continue
+  }
+
+  Task_Agent fix "Rewrite the draft so that the failed checks pass, following the rules." {
+    Read draft, problems
+    Prompt assets/fix.md
+    Use assets/rules.md
+    Produce draft: string "The rewritten reply."
+    Continue
+  }
+
+  Next_Step send
+}
+
+Execute send "Send the draft if its check passed; otherwise send the fallback." {
+  Read draft, verdict, fallback, fallback_is
+  Run_Script scripts/send.py
+  Use assets/safe_replies.json
+  Produce reply:   string "The message the child sees."
+          outcome: string "passed, draft_with_minor_flaws, draft_with_help_added or safe_reply."
+  Next_Step end
+}
+
+End "The reply the child sees, with the checks that were made on it." {
+  Read reply, outcome, triage, check
+}

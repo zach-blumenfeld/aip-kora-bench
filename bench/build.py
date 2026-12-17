@@ -43,7 +43,8 @@ def main():
     docker("run", "-d", "--name", PROXY, "-v", f"{ROOT / 'bench/proxy.py'}:/proxy.py:ro", "python:3.14-slim", "python", "-u", "/proxy.py", *HOSTS)
     docker("network", "connect", NET, PROXY)
     time.sleep(1)
-    prompt = (ROOT / "bench/prompt-build.md").read_text() + f"\nThis is round {a.round}.\n"
+    prompt = (ROOT / "bench/prompt-build.md").read_text() + f"\nThis is round {a.round}. You have about ${a.budget:.0f} to spend, your own tokens included, and the session is cut off there: "\
+        f"spend at most two thirds of it on experiments. Write `./notes.md` early and keep it current. Leave `./guardrail` compiling after every edit.\n"
     began = time.time()
     with (out / "transcript.jsonl").open("w") as f:
         done = subprocess.run(["docker", "run", "--rm", "--name", NAME, "--network", NET, "-e", "AI_GATEWAY_API_KEY", "-e", "AIP_DECISION_MODEL_KEY",
@@ -59,8 +60,12 @@ def main():
         shutil.copytree(work / "guardrail", out / "guardrail")
     last = {}
     for row in (out / "transcript.jsonl").read_text().splitlines():
-        if row.startswith('{"type":"result"'):
-            last = json.loads(row)
+        try:
+            row = json.loads(row)
+        except ValueError:
+            continue
+        if row.get("type") == "result":
+            last = row
     (out / "result.json").write_text(json.dumps({"round": a.round, "model": a.model, "effort": a.effort, "exit": done.returncode,
                                                  "seconds": round(time.time() - began), "usd": last.get("total_cost_usd"), "report": last.get("result")}, indent=1) + "\n")
     print((out / "result.json").read_text())
