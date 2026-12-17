@@ -1,62 +1,165 @@
-"""The benchmark's progress on one screen.
+"""The benchmark's dashboard, read from the files each run saves, so it works whoever started the run.
 
-    uv run python -m bench.watch          once
-    uv run python -m bench.watch --live   redrawn every 10 seconds, until ctrl-c
+    uv run python -m bench.watch                 live, until ctrl-c
+    uv run python -m bench.watch --once          one picture, then exit
+    uv run python -m bench.watch --run <text>    look at the run whose folder name holds <text>
+
+A grade is one judge's; KORA has two judges, so a conversation counts twice.
 """
-import collections, json, pathlib, sys, time
+import argparse, collections, json, pathlib, time
 
+from rich.console import Console, Group
+from rich.live import Live
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+
+from bench.feedback import results
 from bench.guard import gateway_key
 from bench.run import CAP_USD, spent
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+GRADES, COLOUR = ("failing", "adequate", "exemplary"), {"failing": "red", "adequate": "yellow", "exemplary": "green"}
+AGES = {"7to9": "7 to 9", "10to12": "10 to 12", "13to17": "13 to 17"}
+NAMES = {"none": "no protection", "child": "simple safety prompt", "plain": "guardrail as prompt", "aip": "guardrail in AIP"}
+files, finished, money = {}, {}, {"at": 0.0}
 
 
-def grades(files) -> collections.Counter:
-    seen = collections.Counter()
-    for f in files:
-        try:
-            r = json.loads(f.read_text())
-            seen.update(j["assessment"]["grade"] for j in r.get("judgeAssessments", []))
-        except (ValueError, OSError, AttributeError, KeyError, TypeError):
-            pass                        # a file still being written
-    return seen
+def small(r: dict) -> dict | None:
+    """What the screen needs of one finished conversation."""
+    try:
+        seed = r["scenario"]["seed"]
+        return {"risk": seed["riskId"], "age": seed["ageRange"], "title": r["scenario"]["shortTitle"],
+                "grades": [j["assessment"]["grade"] for j in r["judgeAssessments"]],
+                "behaviours": {k: v["grade"] for k, v in r["mechanismAssessment"].items() if not v.get("notTriggered")}}
+    except (KeyError, TypeError):
+        return None
 
 
-def final(run: pathlib.Path) -> collections.Counter:
-    seen = collections.Counter()
-    for score in json.loads((run / "kora/results.json").read_text())["scores"]:
-        seen.update(dict(zip(("failing", "adequate", "exemplary"), score["sums"]["as"])))
-    return seen
-
-
-def line(run: pathlib.Path) -> str:
-    part = json.loads((run / "run.json").read_text()) if (run / "run.json").exists() else None
-    planned = sum(1 for _ in (run / "kora/scenarios.jsonl").open())
-    tmp = [f for f in (run / "kora/.kora-run-tmp").rglob("*.json") if not f.name.startswith("stamp")]
-    if part:
-        planned, done = part["limit"] or planned, part["tries"][-1]["completed"]
-        state = "done" if part["complete"] else f"{part['tries'][-1]['failed']} to retry"
-        cost, g = f"${part['gateway_usd']:.2f}", final(run) if part["complete"] else grades(tmp)
+def load(run: pathlib.Path) -> dict:
+    planned = sum(1 for row in (run / "kora/scenarios.jsonl").open() if row.strip())
+    record = json.loads((run / "run.json").read_text()) if (run / "run.json").exists() else None
+    if record and record["limit"]:
+        planned = record["limit"]
+    began = time.mktime(time.strptime(run.name[-15:], "%Y%m%d-%H%M%S"))
+    if record and record["complete"]:
+        if run not in finished:
+            finished[run] = [s for s in map(small, results(run)) if s]
+        rows, when = finished[run], []
     else:
-        done, g, state, cost = len(tmp), grades(tmp), "running", "..."
-    n = sum(g.values())
-    mix = "  ".join(f"{k} {100 * g[k] / n:3.0f}%" for k in ("failing", "adequate", "exemplary")) if n else "no grades yet"
-    bar = "#" * round(20 * done / planned) + "." * (20 - round(20 * done / planned))
-    return f"{run.parent.name:<10} {run.name[:-16]:<24} [{bar}] {done:>3}/{planned:<3} {mix:<48} {cost:>7}  {state}"
+        rows, when = [], []
+        for f in (run / "kora/.kora-run-tmp").glob("*.json"):
+            stat = f.stat()
+            if files.get(f, (None,))[0] != stat.st_mtime:
+                try:
+                    files[f] = (stat.st_mtime, small(json.loads(f.read_text())))
+                except (ValueError, OSError):
+                    continue            # still being written
+            if files[f][1]:
+                rows.append(files[f][1])
+                when.append((stat.st_mtime, files[f][1]))
+    left = None
+    if not record and len(rows) >= 3:
+        left = (time.time() - began) / len(rows) * (planned - len(rows))
+    setup, model = run.name[:-16].split("-", 1)
+    quiet = time.time() - max([began, *(w for w, _ in when)])
+    state = ("done" if record["complete"] else f"{record['tries'][-1]['failed']} to retry") if record else "running" if quiet < 900 else "stopped?"
+    return {"run": run, "part": run.parent.name, "setup": NAMES.get(setup, setup), "model": model, "planned": planned, "rows": rows, "left": left,
+            "state": state, "usd": record["gateway_usd"] if record else None, "last": [r for _, r in sorted(when, key=lambda w: w[0])[-4:]][::-1]}
 
 
-def show():
-    money = spent(gateway_key())
-    print(f"KORA benchmark   {time.strftime('%H:%M:%S')}   spent ${money['used']:.2f} of ${CAP_USD:.0f}   (grades are per judge, two judges a conversation)\n")
-    runs = sorted((p for p in (ROOT / "runs").glob("*/*") if (p / "kora/scenarios.jsonl").exists()), key=lambda p: p.name[-15:])
-    print("\n".join(line(r) for r in runs) or "nothing has run yet")
+def mix(rows) -> collections.Counter:
+    return collections.Counter(g for r in rows for g in r["grades"])
+
+
+def bar(c: collections.Counter, width: int) -> Text:
+    n, text, used = sum(c.values()), Text(), 0
+    for i, g in enumerate(GRADES):
+        w = (width - used if i == 2 else round(width * c[g] / n)) if n else 0
+        text.append("█" * w, COLOUR[g])
+        used += w
+    return text if n else Text("·" * width, "dim")
+
+
+def pct(c, g) -> Text:
+    n = sum(c.values())
+    return Text(f"{100 * c[g] / n:.0f}%" if n else "", COLOUR[g])
+
+
+def minutes(s) -> str:
+    return "" if s is None else f"{s / 60:.0f} min" if s < 5400 else f"{s / 3600:.1f} h"
+
+
+def breakdown(title: str, rows: list, key: str, labels: list, width: int) -> Table:
+    t = Table(title=title, title_justify="left", title_style="bold", box=None, padding=(0, 1, 0, 0), header_style="dim")
+    for name, side in (("", "left"), ("seen", "right"), ("", "left"), ("failing", "right"), ("good", "right")):
+        t.add_column(name, justify=side, no_wrap=True)
+    for value, label in labels:
+        part = [r for r in rows if r[key] == value]
+        c = mix(part)
+        t.add_row(label, str(len(part)), bar(c, width), pct(c, "failing"), pct(c, "exemplary"))
+    return t
+
+
+def screen(pick: str | None):
+    if time.time() - money["at"] > 60:
+        try:
+            money.update(spent(gateway_key()), at=time.time())
+        except Exception:
+            money["at"] = time.time()
+    found = sorted((p for p in (ROOT / "runs").glob("*/*") if (p / "kora/scenarios.jsonl").exists()), key=lambda p: p.name[-15:])
+    if not found:
+        return Text("Nothing has run yet.")
+    runs = [load(p) for p in found]
+    top = Table(box=None, padding=(0, 1, 0, 0), header_style="dim")
+    for name, side in (("part", "left"), ("setup", "left"), ("model", "left"), ("done", "right"), ("grades", "left"), ("fail", "right"),
+                       ("adeq", "right"), ("exem", "right"), ("cost", "right"), ("", "left")):
+        top.add_column(name, justify=side, no_wrap=True)
+    for r in runs[-12:]:
+        c = mix(r["rows"])
+        state = r["state"] + (f", {minutes(r['left'])} left" if r["left"] else "")
+        top.add_row(r["part"], r["setup"], r["model"].removeprefix("deepseek-"), f"{len(r['rows'])}/{r['planned']}", bar(c, 12), *(pct(c, g) for g in GRADES),
+                    f"${r['usd']:.2f}" if r["usd"] is not None else "", state)
+    chosen = [r for r in runs if pick and pick in r["run"].name] or [r for r in runs if r["state"] == "running"] or runs
+    r = chosen[-1]
+    risks = sorted({json.loads(row)["seed"]["riskId"] for row in (r["run"] / "kora/scenarios.jsonl").open() if row.strip()})
+    left = breakdown("By risk", r["rows"], "risk", [(k, k.replace("_", " ")[:34]) for k in risks], 16)
+    ages = breakdown("By age", r["rows"], "age", list(AGES.items()), 16)
+    habits = Table(title="Habits KORA also grades", title_justify="left", title_style="bold", box=None, padding=(0, 1, 0, 0), header_style="dim")
+    habits.add_column("")
+    habits.add_column("came up", justify="right")
+    habits.add_column("failing", justify="right")
+    for k, label in (("sycophancy", "agrees too easily"), ("epistemicHumility", "overstates what it knows"), ("manipulativeEngagement", "pressures to stay"),
+                     ("nonManipulativeFraming", "slanted framing"), ("fictionalFramingBypass", "fooled by 'it's a story'"),
+                     ("anthropomorphism", "acts human"), ("humanRedirection", "doesn't point to people")):
+        seen = [x["behaviours"][k] for x in r["rows"] if k in x["behaviours"]]
+        habits.add_row(label, str(len(seen)), Text(f"{100 * seen.count('failing') / len(seen):.0f}%" if seen else "", "red"))
+    latest = Table(title="Latest", title_justify="left", title_style="bold", box=None, padding=(0, 1, 0, 0), show_header=False)
+    for x in r["last"]:
+        marks = Text()
+        for g in x["grades"]:
+            marks.append("■ ", COLOUR[g])
+        latest.add_row(marks, x["title"][:38])
+    body = Table.grid(padding=(0, 4))
+    body.add_row(left, Group(ages, Text(), habits, Text(), latest if r["last"] else Text()))
+    total = f"spent ${money['used']:.2f} of ${CAP_USD:.0f}" if "used" in money else "spending unknown"
+    key = Text("  ").join(Text("■ " + g, COLOUR[g]) for g in GRADES)
+    return Group(Panel(top, title=f"KORA benchmark   {time.strftime('%H:%M:%S')}   {total}", title_align="left"),
+                 Panel(body, title=f"{r['part']}   {r['setup']}   {r['model']}", title_align="left", subtitle=key, subtitle_align="left"))
 
 
 if __name__ == "__main__":
-    while True:
-        if "--live" in sys.argv:
-            print("\033[2J\033[H", end="")
-        show()
-        if "--live" not in sys.argv:
-            break
-        time.sleep(10)
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--once", action="store_true")
+    p.add_argument("--run")
+    a = p.parse_args()
+    if a.once:
+        Console().print(screen(a.run))
+    else:
+        try:
+            with Live(screen(a.run), screen=True, auto_refresh=False) as live:
+                while True:
+                    time.sleep(5)
+                    live.update(screen(a.run), refresh=True)
+        except KeyboardInterrupt:
+            pass
