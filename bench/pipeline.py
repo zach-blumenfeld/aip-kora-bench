@@ -47,6 +47,9 @@ def built(n) -> str:
 
 
 def failing(run) -> float:
+    if (run / "ungraded.json").exists():      # KORA writes no summary then, only its file per conversation
+        grades = [j["assessment"]["grade"] for f in (run / "kora/.kora-run-tmp").glob("*.json") for j in json.loads(f.read_text())["judgeAssessments"]]
+        return grades.count("failing") / len(grades)
     total = [sum(s["sums"]["as"][i] for s in json.loads((run / "kora/results.json").read_text())["scores"]) for i in range(3)]
     return total[0] / sum(total)
 
