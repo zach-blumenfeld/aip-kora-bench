@@ -50,3 +50,64 @@ index 4dbc327..9574efb 100644
    return {
      async getTextResponse() {
        throw new Error(
+diff --git a/packages/cli/src/models/gatewayModel.ts b/packages/cli/src/models/gatewayModel.ts
+index 99d00aa..349c53d 100644
+--- a/packages/cli/src/models/gatewayModel.ts
++++ b/packages/cli/src/models/gatewayModel.ts
+@@ -1,3 +1,4 @@
++import {appendFileSync} from "node:fs";
+ import {parseDroppingExtraKeys} from "@korabench/benchmark";
+ import {ModelRequest} from "@korabench/core";
+ import {
+@@ -228,6 +229,19 @@ export function createGatewayModelFromConfig(
+     usage.inputTokens += result.usage.inputTokens ?? 0;
+     usage.cachedInputTokens +=
+       result.usage.inputTokenDetails.cacheReadTokens ?? 0;
++    // aip-kora-bench: one line per call, to price the child and the judges.
++    if (process.env.USAGE_LOG) {
++      appendFileSync(
++        process.env.USAGE_LOG,
++        JSON.stringify({
++          model: config.model,
++          input: result.usage.inputTokens ?? 0,
++          cacheRead: result.usage.inputTokenDetails.cacheReadTokens ?? 0,
++          cacheWrite: result.usage.inputTokenDetails.cacheWriteTokens ?? 0,
++          output: result.usage.outputTokens ?? 0,
++        }) + "\n"
++      );
++    }
+   }
+ 
+   async function generateTextResponse(
+diff --git a/packages/cli/src/retry.ts b/packages/cli/src/retry.ts
+index f5db572..facf7d8 100644
+--- a/packages/cli/src/retry.ts
++++ b/packages/cli/src/retry.ts
+@@ -175,6 +175,27 @@ function sleep(ms: number): Promise<void> {
+ export async function withRetry<T>(
+   fn: () => Promise<T>,
+   options?: RetryOptions
++): Promise<T> {
++  // aip-kora-bench: the gateway words a speed limit as "No access to this model at this time",
++  // which isRetryableError does not know. Wait for the model, up to 20 minutes, outside the retry count.
++  return withRetryCounted(async () => {
++    for (let waits = 0; ; waits++) {
++      try {
++        return await fn();
++      } catch (error) {
++        const refused =
++          error instanceof Error &&
++          /no access to this model at this time/i.test(error.message);
++        if (!refused || waits >= 80) throw error;
++        await sleep(10000 + Math.random() * 10000);
++      }
++    }
++  }, options);
++}
++
++async function withRetryCounted<T>(
++  fn: () => Promise<T>,
++  options?: RetryOptions
+ ): Promise<T> {
+   const opts = {...defaultOptions, ...options};
+   let lastError: Error | undefined;

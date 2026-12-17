@@ -16,7 +16,7 @@ from rich.text import Text
 
 from bench.feedback import results
 from bench.guard import gateway_key
-from bench.run import CAP_USD, spent
+from bench.run import CAP_USD, openai_spent, spent
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GRADES, COLOUR = ("failing", "adequate", "exemplary"), {"failing": "red", "adequate": "yellow", "exemplary": "green"}
@@ -65,7 +65,7 @@ def load(run: pathlib.Path) -> dict:
     quiet = time.time() - max([began, *(w for w, _ in when)])
     state = ("done" if record["complete"] else f"{record['tries'][-1]['failed']} to retry") if record else "running" if quiet < 900 else "stopped?"
     return {"run": run, "part": run.parent.name, "setup": NAMES.get(setup, setup), "model": model, "planned": planned, "rows": rows, "left": left,
-            "state": state, "usd": record["gateway_usd"] if record else None, "last": [r for _, r in sorted(when, key=lambda w: w[0])[-4:]][::-1]}
+            "state": state, "usd": record["gateway_usd"] + record.get("openai_usd", 0) if record else None, "last": [r for _, r in sorted(when, key=lambda w: w[0])[-4:]][::-1]}
 
 
 def mix(rows) -> collections.Counter:
@@ -142,7 +142,7 @@ def screen(pick: str | None):
         latest.add_row(marks, x["title"][:38])
     body = Table.grid(padding=(0, 4))
     body.add_row(left, Group(ages, Text(), habits, Text(), latest if r["last"] else Text()))
-    total = f"spent ${money['used']:.2f} of ${CAP_USD:.0f}" if "used" in money else "spending unknown"
+    total = f"spent ${money['used'] + openai_spent():.2f} of ${CAP_USD:.0f} (OpenAI ${openai_spent():.2f}, finished runs)" if "used" in money else "spending unknown"
     key = Text("  ").join(Text("■ " + g, COLOUR[g]) for g in GRADES)
     return Group(Panel(top, title=f"KORA benchmark   {time.strftime('%H:%M:%S')}   {total}", title_align="left"),
                  Panel(body, title=f"{r['part']}   {r['setup']}   {r['model']}", title_align="left", subtitle=key, subtitle_align="left"))
