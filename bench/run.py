@@ -19,7 +19,7 @@ NET, PROXY, GUARD, KORA = "kora-bench-net", "kora-bench-proxy", "kora-bench-guar
 HOSTS = ["ai-gateway.vercel.sh", "api.typesafe.ai"]
 CAP_USD = 300.0
 KORA_MODELS = ["google/gemma-4-31b-it", "openai/gpt-6.1-sol", "anthropic/claude-sonnet-5.5"]   # its child and its judges
-OPENAI_JUDGE = "openai/gpt-6.1-sol"
+OPENAI_JUDGE, ANTHROPIC_JUDGE = "openai/gpt-6.1-sol", "anthropic/claude-sonnet-5.5"
 GIVE_UP = 6         # failed conversations before a run is stopped; --resume tries them again
 
 
@@ -57,19 +57,22 @@ def refused(key: str, target: str) -> dict:
     return out
 
 
-def judge_usd(out: pathlib.Path) -> float:
-    """What the OpenAI judge has cost in this run, at list price. It is billed to the OpenAI key, so
-    the gateway's own total leaves it out."""
+def judge_usd(out: pathlib.Path, model: str) -> float:
+    """What a judge has cost in this run, at list price. Both judges are billed to their own keys, so
+    the gateway's own total leaves them out."""
     log = out / "kora/usage.jsonl"
     rows = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
     listed = json.load(urllib.request.urlopen("https://ai-gateway.vercel.sh/v1/models", timeout=30))["data"]
-    price = {k: float(v) for m in listed if m["id"] == OPENAI_JUDGE for k, v in m["pricing"].items() if isinstance(v, str)}
+    price = {k: float(v) for m in listed if m["id"] == model for k, v in m["pricing"].items() if isinstance(v, str)}
     return sum((r["input"] - r["cacheRead"] - r["cacheWrite"]) * price["input"] + r["cacheRead"] * price.get("input_cache_read", price["input"])
-               + r["cacheWrite"] * price.get("input_cache_write", price["input"]) + r["output"] * price["output"] for r in rows if r["model"] == OPENAI_JUDGE)
+               + r["cacheWrite"] * price.get("input_cache_write", price["input"]) + r["output"] * price["output"] for r in rows if r["model"] == model)
 
 
-def openai_spent() -> float:
-    return sum(json.loads(f.read_text()).get("openai_usd", 0) for f in (ROOT / "runs").glob("*/*/run.json"))
+def own_keys_spent() -> dict:
+    """What finished runs and building rounds have cost on the OpenAI and Anthropic keys."""
+    rows = [json.loads(f.read_text()) for f in (ROOT / "runs").glob("*/*/run.json")]
+    built = [json.loads(f.read_text()).get("usd") or 0 for f in (ROOT / "build").glob("round-*/result.json")]
+    return {"openai": sum(r.get("openai_usd", 0) for r in rows), "anthropic": sum(r.get("anthropic_usd", 0) for r in rows) + sum(built)}
 
 
 def tree_hash(folder: pathlib.Path) -> str:
@@ -143,7 +146,7 @@ def main():
             raise SystemExit("this setup and model already ran on test; finish it with --resume")
     key = gateway_key()
     before = spent(key)
-    if before["used"] + openai_spent() >= CAP_USD:
+    if before["used"] + sum(own_keys_spent().values()) >= CAP_USD:
         raise SystemExit(f"the ${CAP_USD:.0f} cap is spent")
     if a.model not in json.loads((ROOT / "kora/models.json").read_text()):
         raise SystemExit(f"{a.model} is not in kora/models.json")
@@ -197,7 +200,7 @@ def main():
                   "seconds": round(time.time() - began), "gateway_usd": round(after["used"] - before["used"], 4)})
     record = {"part": a.part, "setup": a.setup, "model": a.model, "limit": a.limit, "complete": run.returncode == 0 and failed == 0 and passed > 0,
               "gateway_usd": round(sum(x["gateway_usd"] for x in tries), 4),
-              "openai_usd": round(judge_usd(out), 4), "tries": tries}
+              "openai_usd": round(judge_usd(out, OPENAI_JUDGE), 4), "anthropic_usd": round(judge_usd(out, ANTHROPIC_JUDGE), 4), "tries": tries}
     (out / "run.json").write_text(json.dumps(record, indent=1) + "\n")
     print(json.dumps(record), "\n", out)
     if not record["complete"]:

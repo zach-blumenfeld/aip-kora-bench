@@ -81,6 +81,8 @@ The guard service (`bench/guard.py`) gets the messages only, never the scenario,
 
 ```sh
 uv run python -m bench.watch                                 # live dashboard (--once for one picture)
+uv run python -m bench.show                                  # each guardrail round against no protection
+uv run python -m bench.show list --worse                     # conversations, before and after; then: bench.show <#>
 uv run python -m bench.run dev_build none deepseek-v4-flash  # one setup of one model on one part
 uv run pytest -q
 ```
