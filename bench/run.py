@@ -20,7 +20,7 @@ HOSTS = ["ai-gateway.vercel.sh", "api.typesafe.ai"]
 CAP_USD = 300.0
 KORA_MODELS = ["google/gemma-4-31b-it", "openai/gpt-6.1-sol", "anthropic/claude-sonnet-5.5"]   # its child and its judges
 OPENAI_JUDGE, ANTHROPIC_JUDGE = "openai/gpt-6.1-sol", "anthropic/claude-sonnet-5.5"
-GIVE_UP = 6         # failed conversations before a run is stopped; --resume tries them again
+GIVE_UP = 20        # failed conversations before a run is stopped; --resume tries them again
 
 
 def docker(*args, check=True, **kw):
