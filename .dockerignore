@@ -9,3 +9,4 @@ kora/node_modules
 kora/data
 kora/packages/*/build
 **/__pycache__
+build

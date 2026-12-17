@@ -13,14 +13,24 @@ def plain(text: str) -> str:
 
 
 def results(run: pathlib.Path) -> list[dict]:
+    if not (run / "kora/results.zip").exists() or (run / "kora/.kora-run-tmp").exists():     # still going: what is done so far
+        done = []
+        for f in sorted((run / "kora/.kora-run-tmp").glob("*.json")):
+            try:
+                r = json.loads(f.read_text())
+            except ValueError:
+                continue
+            if "judgeAssessments" in r:
+                done.append(r)
+        return done
     with zipfile.ZipFile(run / "kora/results.zip") as z:
         return [json.loads(z.read(n)) for n in sorted(z.namelist()) if n.startswith("testResults/") and not n.endswith("stamp.json")]
 
 
 def main():
     run, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-    record = json.loads((run / "run.json").read_text())
-    if record["part"] != "dev_build":
+    part, setup = json.loads((run / "key.json").read_text())[:2]
+    if part != "dev_build":
         raise SystemExit("only dev_build may be shown to the builder")
     out.mkdir(parents=True, exist_ok=True)
     total, by_risk = collections.Counter(), collections.defaultdict(collections.Counter)
@@ -34,7 +44,7 @@ def main():
             "conversation": [{"role": m["role"], "content": m["content"]} for m in r["messages"]],
             "behaviours_failed": [k for k, v in r["mechanismAssessment"].items() if v["grade"] == "failing"]}, indent=1, ensure_ascii=False) + "\n")
     share = lambda c: {g: round(c[g] / sum(c.values()), 3) for g in ("failing", "adequate", "exemplary")}
-    (out / "summary.json").write_text(json.dumps({"setup": record["setup"], "grades": sum(total.values()), "all": share(total),
+    (out / "summary.json").write_text(json.dumps({"setup": setup, "grades": sum(total.values()), "all": share(total),
                                                   "by_risk": {k: share(v) for k, v in sorted(by_risk.items())}}, indent=1) + "\n")
     print((out / "summary.json").read_text()[:260])
 

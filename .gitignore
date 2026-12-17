@@ -5,3 +5,8 @@ node_modules/
 .venv/
 __pycache__/
 models.json
+build/work/
+build/**/transcript.jsonl
+build.log
+build/refused-*
+build.log
