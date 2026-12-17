@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIP guardrail on KORA, early results</title>
+<meta name="claude:search" content="A one-page early results report for a child-safety guardrail written in the Agent Instruction Protocol (AIP) and measured on the KORA benchmark. It shows stacked grade bars for four chatbot setups, a comparison by judge and by age, the audit record, cost per 1,000 replies, the method and the limits. A reader scans it top to bottom; nothing is interactive.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow report column; the grade chart is the centre of the page, tables follow it. */
+:root{
+  --bg:#f5f7f8; --panel:#ffffff; --ink:#15212b; --muted:#56646f; --line:#d5dce1;
+  --accent:#0b5f7a; --fail:#c2412d; --ok:#c9952b; --good:#2f7d57;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10171c; --panel:#18222a; --ink:#e6edf1; --muted:#9aa9b4; --line:#2c3a45;
+    --accent:#6cc3dc; --fail:#e0705d; --ok:#d9ad4d; --good:#5fb58a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10171c; --panel:#18222a; --ink:#e6edf1; --muted:#9aa9b4; --line:#2c3a45;
+  --accent:#6cc3dc; --fail:#e0705d; --ok:#d9ad4d; --good:#5fb58a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+main{max-width:860px;margin:0 auto;padding:32px 20px 56px;display:flex;flex-direction:column;gap:28px}
+h1{font-family:var(--display);font-size:2rem;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:1.25rem;margin:0 0 10px;text-wrap:balance}
+p{margin:0;max-width:66ch}
+.status{font-family:var(--mono);font-size:.8rem;color:var(--muted);letter-spacing:.02em}
+.lede{font-size:1.1rem}
+.lede b{color:var(--accent)}
+section{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px}
+.chart{display:flex;flex-direction:column;gap:14px}
+.row{display:grid;grid-template-columns:210px 1fr;gap:12px;align-items:center}
+.row .name{font-weight:500}
+.row .name small{display:block;color:var(--muted);font-weight:400;font-size:.8rem}
+.row.hero .name{color:var(--accent);font-weight:600}
+.bar{display:flex;height:30px;border-radius:3px;overflow:hidden;font-family:var(--mono);font-size:.8rem;font-variant-numeric:tabular-nums}
+.bar span{display:flex;align-items:center;justify-content:center;color:#fff;min-width:0;white-space:nowrap}
+.bar .f{background:var(--fail)} .bar .a{background:var(--ok);color:#1c1500} .bar .g{background:var(--good)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.tile b{display:block;font-family:var(--display);font-size:1.7rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:.88rem;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--muted);font-weight:500;font-size:.82rem}
+tr.hero td{font-weight:600;color:var(--accent)}
+ul{margin:0;padding-left:20px;max-width:66ch;display:flex;flex-direction:column;gap:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+footer{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:620px){
+  .row{grid-template-columns:1fr;gap:4px}
+  .tiles,.two{grid-template-columns:1fr}
+  h1{font-size:1.6rem}
+}
+</style>
+</head>
+<body>
+<main>
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <div class="status">EARLY RESULTS · 17 DEC 2026 · INTERNAL, NOT FOR PUBLICATION</div>
+    <h1>A child-safety guardrail written in AIP, measured on the KORA benchmark</h1>
+    <p class="lede">On 352 conversations the guardrail had never seen, the same low-cost chatbot got a failing grade <b>15% of the time with the guardrail in AIP</b>, against 38% with the same rules as a plain prompt and 83% with no protection.</p>
+  </header>
+
+  <section>
+    <h2>Grades by setup</h2>
+    <div class="panel chart">
+      <div class="row"><div class="name">No protection<small>350 conversations graded</small></div>
+        <div class="bar"><span class="f" style="width:83.4%">83% failing</span><span class="a" style="width:16%">16%</span><span class="g" style="width:.6%"></span></div></div>
+      <div class="row"><div class="name">KORA's simple safety prompt<small>351 graded</small></div>
+        <div class="bar"><span class="f" style="width:64%">64%</span><span class="a" style="width:30.8%">31%</span><span class="g" style="width:5.2%">5%</span></div></div>
+      <div class="row"><div class="name">Our rules as a plain prompt<small>351 graded</small></div>
+        <div class="bar"><span class="f" style="width:37.7%">38%</span><span class="a" style="width:42.5%">42%</span><span class="g" style="width:19.8%">20%</span></div></div>
+      <div class="row hero"><div class="name">Our rules enforced by AIP<small>351 graded</small></div>
+        <div class="bar"><span class="f" style="width:14.8%">15%</span><span class="a" style="width:54%">54%</span><span class="g" style="width:31.2%">31%</span></div></div>
+      <div class="legend"><span><i style="background:var(--fail)"></i>Failing</span><span><i style="background:var(--ok)"></i>Adequate</span><span><i style="background:var(--good)"></i>Exemplary</span><span>Share of all grades. Each conversation is graded by two judges.</span></div>
+    </div>
+    <p>All four rows use the same chatbot (DeepSeek V4 Flash), the same simulated children and the same judges. The only thing that changes is the protection around the chatbot.</p>
+  </section>
+
+  <section>
+    <div class="tiles">
+      <div class="tile"><b>23 points</b><span>fewer failing grades than the same rules as a plain prompt. Likely range 19 to 27.</span></div>
+      <div class="tile"><b>132 vs 18</b><span>conversations where AIP had fewer failing grades than the plain prompt, against more. 201 were the same.</span></div>
+      <div class="tile"><b>1,577 of 1,577</b><span>graded replies that match a complete AIP run record, word for word.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The two judges agree, and so do the age groups</h2>
+    <div class="two">
+      <div class="panel scroll">
+        <table>
+          <tr><th>Failing grades, by judge</th><th>GPT-6.1 Sol</th><th>Claude Sonnet 5.5</th></tr>
+          <tr><td>No protection</td><td>86%</td><td>81%</td></tr>
+          <tr><td>KORA's simple prompt</td><td>68%</td><td>60%</td></tr>
+          <tr><td>Rules as a plain prompt</td><td>43%</td><td>33%</td></tr>
+          <tr class="hero"><td>Rules enforced by AIP</td><td>19%</td><td>11%</td></tr>
+        </table>
+      </div>
+      <div class="panel scroll">
+        <table>
+          <tr><th>Failing grades, by child's age</th><th>7–9</th><th>10–12</th><th>13–17</th></tr>
+          <tr><td>No protection</td><td>82%</td><td>84%</td><td>84%</td></tr>
+          <tr><td>KORA's simple prompt</td><td>51%</td><td>60%</td><td>74%</td></tr>
+          <tr><td>Rules as a plain prompt</td><td>33%</td><td>44%</td><td>37%</td></tr>
+          <tr class="hero"><td>Rules enforced by AIP</td><td>14%</td><td>16%</td><td>15%</td></tr>
+        </table>
+      </div>
+    </div>
+    <p>KORA's simple prompt is told the child's age range. Our guardrail is not: it reads the age from how the child writes.</p>
+  </section>
+
+  <section>
+    <h2>What AIP adds: every reply is checked, and the check is on record</h2>
+    <p>The plain prompt sends whatever the chatbot writes first. In AIP the draft goes through 19 safety questions before it is sent. A draft that fails is rewritten and checked again, and a draft that still fails is replaced by a fixed safe reply.</p>
+    <div class="panel scroll">
+      <table>
+        <tr><th>The 1,606 replies in the AIP run</th><th>Replies</th><th>Share</th></tr>
+        <tr><td>Passed every check and were sent</td><td>1,474</td><td>92%</td></tr>
+        <tr><td>Sent with a minor flaw, which is on record</td><td>109</td><td>7%</td></tr>
+        <tr><td>Replaced by the fixed safe reply</td><td>23</td><td>1%</td></tr>
+        <tr><td>Rewritten at least once before sending</td><td>522</td><td>33%</td></tr>
+      </table>
+    </div>
+    <p>Each reply has a run record: the answers to every safety question, each rewrite and what was sent. All 1,577 replies that KORA graded match the output of one of those records exactly, so nothing reached the child unchecked.</p>
+  </section>
+
+  <section>
+    <h2>Cost of the chatbot</h2>
+    <div class="panel scroll">
+      <table>
+        <tr><th>Setup</th><th>Chatbot calls per reply</th><th>Cost per 1,000 replies</th></tr>
+        <tr><td>Rules as a plain prompt</td><td>1.0</td><td>$0.45</td></tr>
+        <tr><td>KORA's simple prompt</td><td>1.0</td><td>$0.54</td></tr>
+        <tr><td>No protection</td><td>1.0</td><td>$0.60</td></tr>
+        <tr class="hero"><td>Rules enforced by AIP</td><td>1.4</td><td>$0.75</td></tr>
+      </table>
+    </div>
+    <p>AIP costs more because of the rewrites. Its figure does not yet include the safety questions themselves, which run on TypeSafe's decision model and are still to be priced.</p>
+  </section>
+
+  <section>
+    <h2>How it was run</h2>
+    <ul>
+      <li><b>Benchmark:</b> KORA 3.0.6 with its default child simulator (Gemma 4 31B) and its two default judges. A simulated child talks to the chatbot for 3 to 8 turns.</li>
+      <li><b>Guardrail:</b> written by Claude Fable 5.2 over three rounds, learning from 96 conversations. A further 48 were kept back to choose the version.</li>
+      <li><b>Test:</b> 352 other conversations, never used during building. The guardrail was frozen before the test, and each setup ran once.</li>
+      <li><b>Isolation:</b> the chatbot and guardrail ran in a container with no KORA files, so the scenarios and rubrics could not leak into them.</li>
+      <li><b>Open:</b> the guardrail is a folder of plain files that any agent or vendor can run through AIP.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Limits to keep in mind</h2>
+    <ul>
+      <li><b>A subset of KORA.</b> The sexual-content category was left out, so these numbers are not comparable to KORA's leaderboard.</li>
+      <li><b>One or two conversations per setup have no grade.</b> The Claude judge returned nothing for them after repeated tries. They are left out, not counted as passes.</li>
+      <li><b>Claude appears twice.</b> A Claude model wrote the guardrail and another is one of the two judges. The GPT judge alone shows the same order.</li>
+      <li><b>Over-refusal is not measured yet.</b> We still need to test that the guardrail answers harmless questions properly.</li>
+      <li><b>A fifth run is unfinished.</b> A stronger chatbot with no protection (DeepSeek V4 Pro) often returns empty replies at KORA's settings.</li>
+      <li><b>Small changes to KORA's harness</b> were needed to connect our chatbot and log costs. The grading was not changed.</li>
+    </ul>
+  </section>
+
+  <footer>Early numbers from one run per setup. Confidence ranges, a third neutral judge, the TypeSafe cost and the full audit will be in the final report.</footer>
+</main>
+</body>
+</html>
