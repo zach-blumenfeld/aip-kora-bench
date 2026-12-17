@@ -65,7 +65,7 @@ def load(run: pathlib.Path) -> dict:
         left = (time.time() - began) / len(rows) * (planned - len(rows))
     setup, model = run.name[:-16].split("-", 1)
     quiet = time.time() - max([began, *(w for w, _ in when)])
-    state = ("done" if record["complete"] else f"{record['tries'][-1]['failed']} to retry") if record else "running" if quiet < 900 else "stopped?"
+    state = ("done" if record["complete"] else f"done, {record['tries'][-1]['failed']} ungraded" if (run / "ungraded.json").exists() else f"{record['tries'][-1]['failed']} to retry") if record else "running" if quiet < 900 else "stopped?"
     return {"run": run, "part": run.parent.name, "setup": NAMES.get(setup, setup), "model": model, "planned": planned, "rows": rows, "left": left,
             "state": state, "usd": record["gateway_usd"] + record.get("openai_usd", 0) + record.get("anthropic_usd", 0) if record else None, "last": [r for _, r in sorted(when, key=lambda w: w[0])[-4:]][::-1]}
 
