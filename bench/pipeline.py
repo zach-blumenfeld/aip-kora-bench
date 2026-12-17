@@ -68,7 +68,7 @@ def steps() -> list[dict]:
     for setup, model, label in (("none", MODEL, "no protection"), ("aip", MODEL, "guardrail in AIP"), ("plain", MODEL, "same guardrail as a prompt"),
                                 ("child", MODEL, "KORA's simple safety prompt"), ("none", STRONG, "stronger chatbot, no protection")):
         r = whole_runs("test", setup, model)
-        add(f"FINAL TEST (352): {label}", 70 if setup == "aip" else 45, state(r), r[-1] if r else None, final=True)
+        add(f"FINAL TEST (352): {label}", 70 if setup == "aip" else 45, state(r), r[-1] if r else None, final=True, test=[setup, model])
     add("Write up the results and the audit", 30, "next", final=True)
     return s
 
@@ -97,6 +97,20 @@ def do_run(step):
         raise SystemExit("this step did not finish in 6 tries; see runs/current.log")
 
 
+def do_final(step):
+    """One run of the final test. The AIP setup gets the frozen guardrail, the prompt setup its rules."""
+    setup, model = step["test"]
+    folder = ROOT / f"build/round-{json.loads((ROOT / 'frozen.json').read_text())['round']}/guardrail"
+    for attempt in range(6):
+        runs = whole_runs("test", setup, model)
+        if state(runs) == "done":
+            return
+        call("bench.run", "test", setup, model, "--wait", "--concurrency", 20, *(["--procedure", folder] if setup == "aip" else []),
+             *(["--plain", folder / "assets/rules.md"] if setup == "plain" else []), *(["--resume", runs[-1]] if runs else []))
+    if state(whole_runs("test", setup, model)) != "done":
+        raise SystemExit("this step did not finish in 6 tries; see runs/current.log")
+
+
 def do_build(n):
     folder = ROOT / f"build/round-{n}"
     if not folder.exists():
@@ -121,9 +135,12 @@ def main():
         if step.get("gate"):
             say("waiting for Zach's approval of the final test")
             return
+        if step.get("final") and "test" not in step:
+            say("the final test is done; the write-up is next")
+            return
         say(f"step {i} of {len(rows)}: {step['name']}")
         began = time.time()
-        do_build(step["build"]) if "build" in step else do_run(step)
+        do_build(step["build"]) if "build" in step else do_final(step) if "test" in step else do_run(step)
         say(f"step {i} done in {(time.time() - began) / 60:.0f} min  {steps()[i - 1].get('found', '')}")
 
 
