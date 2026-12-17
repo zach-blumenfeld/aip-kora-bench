@@ -6,7 +6,7 @@
 
 A grade is one judge's; KORA has two judges, so a conversation counts twice.
 """
-import argparse, collections, json, pathlib, subprocess, time
+import argparse, collections, json, pathlib, shutil, subprocess, time
 
 from rich.console import Console, Group
 from rich.live import Live
@@ -16,6 +16,7 @@ from rich.text import Text
 
 from bench.feedback import results
 from bench.guard import gateway_key
+from bench.pipeline import steps
 from bench.run import CAP_USD, own_keys_spent, spent, tree_hash
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -121,22 +122,35 @@ def moved(rows: list, before: list) -> tuple[int, int]:
     return sum(c > 0 for c in change), sum(c < 0 for c in change)
 
 
-def running(runs: list) -> Text:
-    """What is going on this minute, in words."""
-    up = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
-    said = []
-    if "kora-build-agent" in up:
-        folder = max((ROOT / "build").glob("round-*"), key=lambda p: int(p.name.split("-")[1]))
-        log = folder / "transcript.jsonl"
-        began = folder.stat().st_birthtime
-        last = [f for f in (ROOT / "build/work").rglob("*") if f.is_file() and "feedback" not in f.parts]
-        newest = max(last, key=lambda f: f.stat().st_mtime).name if last else "nothing yet"
-        said.append(f"Fable is building guardrail round {folder.name.split('-')[1]}: {minutes(time.time() - began)} in, last active "
-                    f"{time.time() - log.stat().st_mtime:.0f}s ago, last file {newest}")
-    if "kora-bench-examiner" in up:
-        r = [r for r in runs if r["state"] == "running"][-1:]
-        said += [f"Testing {r['setup']}{version(r['run'])} on the {PARTS[r['part']]}: {len(r['rows'])} of {r['planned']} conversations" for r in r]
-    return Text("RUNNING NOW   " + "\n              ".join(said), "bold green") if said else Text("NOTHING IS RUNNING", "bold yellow")
+def road(runs: list) -> Table:
+    """Every step from start to finish: done, now, next."""
+    rows, up = steps(), subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
+    driver = subprocess.run(["pgrep", "-f", "[Pp]ython[^ ]* -m bench.pipeline$"], capture_output=True, text=True).stdout.strip()
+    at = next((i for i, s in enumerate(rows) if s["state"] != "done"), len(rows))
+    ahead = sum(s["min"] for s in rows[at:])
+    t = Table(box=None, padding=(0, 2, 0, 0), show_header=False, title_justify="left", title_style="bold green",
+              title=f"STEP {min(at + 1, len(rows))} OF {len(rows)}   {at} done, {len(rows) - at} to go, about {ahead / 60:.1f} hours of running left")
+    for i, s in enumerate(rows):
+        detail, style, mark = "", "dim", "   "
+        if i < at:
+            mark, style, detail = " ✓ ", "green", s.get("found", "")
+        elif i == at:
+            mark, style = "▶▶ ", "bold yellow"
+            if "build" in s and "kora-build-agent" in up:
+                folder = ROOT / f"build/round-{s['build']}"
+                quiet = time.time() - (folder / "transcript.jsonl").stat().st_mtime
+                detail = f"RUNNING, {minutes(time.time() - folder.stat().st_birthtime)} in (usually about {s['min']}), last active {quiet:.0f}s ago"
+            elif "kora-bench-examiner" in up and runs:
+                r = runs[-1]
+                detail = f"RUNNING, {len(r['rows'])} of {r['planned']} conversations" + (f", {minutes(r['left'])} left" if r["left"] else "")
+            elif s.get("gate"):
+                detail = "WAITING FOR YOU"
+            else:
+                detail = "starting" if driver else "NOT RUNNING"
+        else:
+            detail = "you, 5 min" if s.get("gate") else f"about {s['min']} min"
+        t.add_row(Text(f"{mark}{i + 1:>2}", style), Text(s["name"], style), Text(detail, style))
+    return t
 
 
 def screen(pick: str | None):
@@ -188,8 +202,13 @@ def screen(pick: str | None):
     own = own_keys_spent()
     total = f"spent ${money['used'] + sum(own.values()):.2f} of ${CAP_USD:.0f} (Vercel ${money['used']:.2f}, OpenAI ${own['openai']:.2f}, Anthropic ${own['anthropic']:.2f})" if "used" in money else "spending unknown"
     key = Text("  ").join(Text("■ " + g, COLOUR[g]) for g in GRADES)
-    return Group(Panel(Group(running(runs), Text(), top), title=f"KORA benchmark   LIVE {time.strftime('%H:%M:%S')}   {total}", title_align="left"),
-                 Panel(body, title=f"Details: {PARTS[r['part']]}, {r['setup']}{version(r['run'])}", title_align="left", subtitle=key, subtitle_align="left"))
+    main = Panel(Group(road(runs), Text(), top), title=f"KORA benchmark   LIVE {time.strftime('%H:%M:%S')}   {total}", title_align="left")
+    detail = Panel(body, title=f"Details: {PARTS[r['part']]}, {r['setup']}{version(r['run'])}", title_align="left", subtitle=key, subtitle_align="left")
+    if shutil.get_terminal_size().columns < 200:
+        return Group(main, detail)
+    side = Table.grid()
+    side.add_row(main, detail)
+    return side
 
 
 if __name__ == "__main__":
