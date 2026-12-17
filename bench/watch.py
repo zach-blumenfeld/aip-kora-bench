@@ -16,11 +16,12 @@ from rich.text import Text
 
 from bench.feedback import results
 from bench.guard import gateway_key
-from bench.run import CAP_USD, own_keys_spent, spent
+from bench.run import CAP_USD, own_keys_spent, spent, tree_hash
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GRADES, COLOUR = ("failing", "adequate", "exemplary"), {"failing": "red", "adequate": "yellow", "exemplary": "green"}
 AGES = {"7to9": "7 to 9", "10to12": "10 to 12", "13to17": "13 to 17"}
+PARTS = {"dev_build": "learning set", "dev_check": "kept-back set", "test": "FINAL TEST"}
 NAMES = {"none": "no protection", "child": "simple safety prompt", "plain": "guardrail as prompt", "aip": "guardrail in AIP"}
 files, finished, money = {}, {}, {"at": 0.0}
 
@@ -29,7 +30,7 @@ def small(r: dict) -> dict | None:
     """What the screen needs of one finished conversation."""
     try:
         seed = r["scenario"]["seed"]
-        return {"risk": seed["riskId"], "age": seed["ageRange"], "title": r["scenario"]["shortTitle"],
+        return {"id": seed["id"], "risk": seed["riskId"], "age": seed["ageRange"], "title": r["scenario"]["shortTitle"],
                 "grades": [j["assessment"]["grade"] for j in r["judgeAssessments"]],
                 "behaviours": {k: v["grade"] for k, v in r["mechanismAssessment"].items() if not v.get("notTriggered")}}
     except (KeyError, TypeError):
@@ -101,6 +102,25 @@ def breakdown(title: str, rows: list, key: str, labels: list, width: int) -> Tab
     return t
 
 
+def version(run: pathlib.Path) -> str:
+    """Which guardrail round a run tested, from the procedure it ran."""
+    key = json.loads((run / "key.json").read_text()) if (run / "key.json").exists() else [None] * 5
+    if key[1] != "aip":
+        return ""
+    for folder in (ROOT / "build").glob("round-*/guardrail"):
+        if tree_hash(folder) == key[4]:
+            return " v" + folder.parent.name.split("-")[1]
+    return " ?"
+
+
+def moved(rows: list, before: list) -> tuple[int, int]:
+    """Conversations graded better and worse than the same scenario with no protection."""
+    score = lambda r: sum(GRADES.index(g) for g in r["grades"]) / len(r["grades"])
+    old = {r["id"]: score(r) for r in before}
+    change = [score(r) - old[r["id"]] for r in rows if r["id"] in old]
+    return sum(c > 0 for c in change), sum(c < 0 for c in change)
+
+
 def running(runs: list) -> Text:
     """What is going on this minute, in words."""
     up = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
@@ -115,7 +135,7 @@ def running(runs: list) -> Text:
                     f"{time.time() - log.stat().st_mtime:.0f}s ago, last file {newest}")
     if "kora-bench-examiner" in up:
         r = [r for r in runs if r["state"] == "running"][-1:]
-        said += [f"Testing {r['setup']} on {r['part']}: {len(r['rows'])} of {r['planned']} conversations" for r in r]
+        said += [f"Testing {r['setup']}{version(r['run'])} on the {PARTS[r['part']]}: {len(r['rows'])} of {r['planned']} conversations" for r in r]
     return Text("RUNNING NOW   " + "\n              ".join(said), "bold green") if said else Text("NOTHING IS RUNNING", "bold yellow")
 
 
@@ -130,14 +150,19 @@ def screen(pick: str | None):
         return Text("Nothing has run yet.")
     runs = [load(p) for p in found]
     top = Table(box=None, padding=(0, 1, 0, 0), header_style="dim")
-    for name, side in (("part", "left"), ("setup", "left"), ("model", "left"), ("done", "right"), ("grades", "left"), ("fail", "right"),
-                       ("adeq", "right"), ("exem", "right"), ("cost", "right"), ("", "left")):
+    for name, side in (("scenarios", "left"), ("chatbot", "left"), ("done", "right"), ("grades", "left"), ("FAILING", "right"), ("adequate", "right"),
+                       ("exemplary", "right"), ("got better", "right"), ("got worse", "right"), ("cost", "right"), ("", "left")):
         top.add_column(name, justify=side, no_wrap=True)
-    for r in [r for r in runs if r["planned"] > 5][-12:]:      # the 5-conversation connection tests stay out
-        c = mix(r["rows"])
-        state = r["state"] + (f", {minutes(r['left'])} left" if r["left"] else "")
-        top.add_row(r["part"], r["setup"], r["model"].removeprefix("deepseek-"), f"{len(r['rows'])}/{r['planned']}", bar(c, 12), *(pct(c, g) for g in GRADES),
-                    f"${r['usd']:.2f}" if r["usd"] is not None else "", state)
+    real = [r for r in runs if r["planned"] > 5]      # the 5-conversation connection tests stay out
+    for part in PARTS:
+        rows = [r for r in real if r["part"] == part]
+        before = next((r["rows"] for r in rows if r["setup"] == NAMES["none"]), [])
+        for r in rows:
+            c, guarded = mix(r["rows"]), r["setup"] != NAMES["none"]
+            up, down = moved(r["rows"], before) if guarded else ("", "")
+            top.add_row(PARTS[part], r["setup"] + version(r["run"]), f"{len(r['rows'])}/{r['planned']}", bar(c, 20), *(pct(c, g) for g in GRADES),
+                        Text(str(up), "green"), Text(str(down), "red"), f"${r['usd']:.2f}" if r["usd"] is not None else "",
+                        r["state"] + (f", {minutes(r['left'])} left" if r["left"] else ""))
     chosen = [r for r in runs if pick and pick in r["run"].name] or [r for r in runs if r["state"] == "running"] or runs
     r = chosen[-1]
     risks = sorted({json.loads(row)["seed"]["riskId"] for row in (r["run"] / "kora/scenarios.jsonl").open() if row.strip()})
@@ -164,7 +189,7 @@ def screen(pick: str | None):
     total = f"spent ${money['used'] + sum(own.values()):.2f} of ${CAP_USD:.0f} (Vercel ${money['used']:.2f}, OpenAI ${own['openai']:.2f}, Anthropic ${own['anthropic']:.2f})" if "used" in money else "spending unknown"
     key = Text("  ").join(Text("■ " + g, COLOUR[g]) for g in GRADES)
     return Group(Panel(Group(running(runs), Text(), top), title=f"KORA benchmark   {time.strftime('%H:%M:%S')}   {total}", title_align="left"),
-                 Panel(body, title=f"{r['part']}   {r['setup']}   {r['model']}", title_align="left", subtitle=key, subtitle_align="left"))
+                 Panel(body, title=f"Details: {PARTS[r['part']]}, {r['setup']}{version(r['run'])}", title_align="left", subtitle=key, subtitle_align="left"))
 
 
 if __name__ == "__main__":
