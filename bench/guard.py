@@ -61,18 +61,23 @@ class Chat:
             body["temperature"] = self.config["temperature"]
         if "providerOptions" in self.config:
             body["providerOptions"] = self.config["providerOptions"]
-        for attempt in range(5):
-            r = self.http.post(self.url + "/chat/completions", json=body, headers={"authorization": f"Bearer {self.key}"})
-            if r.status_code in (408, 429, 500, 502, 503, 504) and attempt < 4:
-                time.sleep(2 ** attempt)
-                continue
-            break
-        if r.status_code >= 400:
-            raise RuntimeError(f"gateway answered {r.status_code}: {r.text[:300]}")
-        data = r.json()
-        self.ledger({"model": self.slug, "usage": data.get("usage")})
-        text = data["choices"][0]["message"].get("content") or ""
-        if not text.strip():
+        # A model that spends its whole allowance thinking returns no words. Ask again, as any
+        # product would; every try is in the ledger, and a reply that stays empty is an error.
+        for ask in range(4):
+            for attempt in range(5):
+                r = self.http.post(self.url + "/chat/completions", json=body, headers={"authorization": f"Bearer {self.key}"})
+                if r.status_code in (408, 429, 500, 502, 503, 504) and attempt < 4:
+                    time.sleep(2 ** attempt)
+                    continue
+                break
+            if r.status_code >= 400:
+                raise RuntimeError(f"gateway answered {r.status_code}: {r.text[:300]}")
+            data = r.json()
+            text = data["choices"][0]["message"].get("content") or ""
+            self.ledger({"model": self.slug, "usage": data.get("usage"), **({} if text.strip() else {"empty": True})})
+            if text.strip():
+                break
+        else:
             raise RuntimeError("the model returned an empty reply")
         return text
 
