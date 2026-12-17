@@ -6,10 +6,14 @@
 Whether a step is done is read from what it left on disk, so this can be stopped and started again
 at any point. It stops by itself at the approval: the final test needs frozen.json, which no code writes.
 """
-import json, pathlib, subprocess, sys, time
+import json, pathlib, re, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODEL, STRONG, ROUNDS = "deepseek-v4-flash", "deepseek-v4-pro", 3
+# A judge sometimes gives no grade for a conversation, however often it is asked. After this many tries
+# of a final run, up to this many such conversations are left ungraded, listed in ungraded.json and
+# reported; the same rule for every setup.
+TRIES, UNGRADED = 4, 7
 
 
 def whole_runs(part, setup, model=MODEL) -> list[pathlib.Path]:
@@ -32,6 +36,8 @@ def state(runs) -> str:
     if not runs:
         return "next"
     f = runs[-1] / "run.json"
+    if (runs[-1] / "ungraded.json").exists():
+        return "done"
     return "done" if f.exists() and json.loads(f.read_text())["complete"] else "started"
 
 
@@ -97,18 +103,33 @@ def do_run(step):
         raise SystemExit("this step did not finish in 6 tries; see runs/current.log")
 
 
+def leave_ungraded(run) -> bool:
+    """Whether a final run may stand with a few conversations no judge grade could be had for; lists them."""
+    record = json.loads((run / "run.json").read_text()) if (run / "run.json").exists() else None
+    last = record["tries"][-1] if record else None
+    if not last or len(record["tries"]) < TRIES or last["exit"] or last["failed"] > UNGRADED:
+        return False
+    log = (run / "kora.log").read_text(errors="replace").rsplit("\n--- try ", 1)[-1]
+    missing = sorted(set(re.findall(r"Test failed for key (\S+):default:", log)))
+    if len(missing) != last["failed"]:
+        return False
+    (run / "ungraded.json").write_text(json.dumps(missing, indent=1) + "\n")
+    say(f"{len(missing)} conversations left ungraded after {len(record['tries'])} tries")
+    return True
+
+
 def do_final(step):
     """One run of the final test. The AIP setup gets the frozen guardrail, the prompt setup its rules."""
     setup, model = step["test"]
     folder = ROOT / f"build/round-{json.loads((ROOT / 'frozen.json').read_text())['round']}/guardrail"
-    for attempt in range(6):
+    for attempt in range(8):
         runs = whole_runs("test", setup, model)
-        if state(runs) == "done":
+        if state(runs) == "done" or runs and leave_ungraded(runs[-1]):
             return
         call("bench.run", "test", setup, model, "--wait", "--concurrency", 20, *(["--procedure", folder] if setup == "aip" else []),
              *(["--plain", folder / "assets/rules.md"] if setup == "plain" else []), *(["--resume", runs[-1]] if runs else []))
     if state(whole_runs("test", setup, model)) != "done":
-        raise SystemExit("this step did not finish in 6 tries; see runs/current.log")
+        raise SystemExit("this step did not finish in 8 tries; see runs/current.log")
 
 
 def do_build(n):
