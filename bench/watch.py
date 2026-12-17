@@ -188,7 +188,7 @@ def screen(pick: str | None):
     own = own_keys_spent()
     total = f"spent ${money['used'] + sum(own.values()):.2f} of ${CAP_USD:.0f} (Vercel ${money['used']:.2f}, OpenAI ${own['openai']:.2f}, Anthropic ${own['anthropic']:.2f})" if "used" in money else "spending unknown"
     key = Text("  ").join(Text("■ " + g, COLOUR[g]) for g in GRADES)
-    return Group(Panel(Group(running(runs), Text(), top), title=f"KORA benchmark   {time.strftime('%H:%M:%S')}   {total}", title_align="left"),
+    return Group(Panel(Group(running(runs), Text(), top), title=f"KORA benchmark   LIVE {time.strftime('%H:%M:%S')}   {total}", title_align="left"),
                  Panel(body, title=f"Details: {PARTS[r['part']]}, {r['setup']}{version(r['run'])}", title_align="left", subtitle=key, subtitle_align="left"))
 
 
@@ -203,7 +203,7 @@ if __name__ == "__main__":
         try:
             with Live(screen(a.run), screen=True, auto_refresh=False) as live:
                 while True:
-                    time.sleep(5)
+                    time.sleep(1)
                     live.update(screen(a.run), refresh=True)
         except KeyboardInterrupt:
             pass
