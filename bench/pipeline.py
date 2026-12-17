@@ -112,8 +112,8 @@ def leave_ungraded(run) -> bool:
     last = record["tries"][-1] if record else None
     if not last or len(record["tries"]) < TRIES or last["exit"] or last["failed"] > UNGRADED:
         return False
-    log = (run / "kora.log").read_text(errors="replace").rsplit("\n--- try ", 1)[-1]
-    missing = sorted(set(re.findall(r"Test failed for key (\S+):default:", log)))
+    ended = [x for x in (run / "kora.log").read_text(errors="replace").split("\n--- try ") if "tests failed." in x]   # a try cut short says nothing
+    missing = sorted(set(re.findall(r"Test failed for key (\S+):(?:default|child):", ended[-1]))) if ended else []
     if len(missing) != last["failed"]:
         return False
     (run / "ungraded.json").write_text(json.dumps(missing, indent=1) + "\n")
