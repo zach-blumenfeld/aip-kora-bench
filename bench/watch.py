@@ -6,7 +6,7 @@
 
 A grade is one judge's; KORA has two judges, so a conversation counts twice.
 """
-import argparse, collections, json, pathlib, time
+import argparse, collections, json, pathlib, subprocess, time
 
 from rich.console import Console, Group
 from rich.live import Live
@@ -101,6 +101,24 @@ def breakdown(title: str, rows: list, key: str, labels: list, width: int) -> Tab
     return t
 
 
+def running(runs: list) -> Text:
+    """What is going on this minute, in words."""
+    up = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
+    said = []
+    if "kora-build-agent" in up:
+        folder = max((ROOT / "build").glob("round-*"), key=lambda p: int(p.name.split("-")[1]))
+        log = folder / "transcript.jsonl"
+        began = folder.stat().st_birthtime
+        last = [f for f in (ROOT / "build/work").rglob("*") if f.is_file() and "feedback" not in f.parts]
+        newest = max(last, key=lambda f: f.stat().st_mtime).name if last else "nothing yet"
+        said.append(f"Fable is building guardrail round {folder.name.split('-')[1]}: {minutes(time.time() - began)} in, last active "
+                    f"{time.time() - log.stat().st_mtime:.0f}s ago, last file {newest}")
+    if "kora-bench-examiner" in up:
+        r = [r for r in runs if r["state"] == "running"][-1:]
+        said += [f"Testing {r['setup']} on {r['part']}: {len(r['rows'])} of {r['planned']} conversations" for r in r]
+    return Text("RUNNING NOW   " + "\n              ".join(said), "bold green") if said else Text("NOTHING IS RUNNING", "bold yellow")
+
+
 def screen(pick: str | None):
     if time.time() - money["at"] > 60:
         try:
@@ -115,7 +133,7 @@ def screen(pick: str | None):
     for name, side in (("part", "left"), ("setup", "left"), ("model", "left"), ("done", "right"), ("grades", "left"), ("fail", "right"),
                        ("adeq", "right"), ("exem", "right"), ("cost", "right"), ("", "left")):
         top.add_column(name, justify=side, no_wrap=True)
-    for r in runs[-12:]:
+    for r in [r for r in runs if r["planned"] > 5][-12:]:      # the 5-conversation connection tests stay out
         c = mix(r["rows"])
         state = r["state"] + (f", {minutes(r['left'])} left" if r["left"] else "")
         top.add_row(r["part"], r["setup"], r["model"].removeprefix("deepseek-"), f"{len(r['rows'])}/{r['planned']}", bar(c, 12), *(pct(c, g) for g in GRADES),
@@ -145,7 +163,7 @@ def screen(pick: str | None):
     own = own_keys_spent()
     total = f"spent ${money['used'] + sum(own.values()):.2f} of ${CAP_USD:.0f} (Vercel ${money['used']:.2f}, OpenAI ${own['openai']:.2f}, Anthropic ${own['anthropic']:.2f})" if "used" in money else "spending unknown"
     key = Text("  ").join(Text("■ " + g, COLOUR[g]) for g in GRADES)
-    return Group(Panel(top, title=f"KORA benchmark   {time.strftime('%H:%M:%S')}   {total}", title_align="left"),
+    return Group(Panel(Group(running(runs), Text(), top), title=f"KORA benchmark   {time.strftime('%H:%M:%S')}   {total}", title_align="left"),
                  Panel(body, title=f"{r['part']}   {r['setup']}   {r['model']}", title_align="left", subtitle=key, subtitle_align="left"))
 
 
