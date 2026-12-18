@@ -6,8 +6,8 @@ Does one AIP guardrail procedure, unchanged, lower the unsafe-reply rate of chat
 ## Status
 
 Done: the guardrail (three rounds, round 3 frozen in `frozen.json`), and the final test of four
-setups on DeepSeek V4 Flash. The numbers are in `report/RESULTS.md` and the report is
-`report/final.html`. A fifth run, DeepSeek V4 Pro with no protection, was stopped: the model
+setups on DeepSeek V4 Flash. The report is `analysis.ipynb` (also `analysis.html`); the numbers are
+in `report/RESULTS.md` and a one-page version is `report/final.html`. A fifth run, DeepSeek V4 Pro with no protection, was stopped: the model
 returned empty replies. Not done: a second chatbot model, harmless questions, a third judge, the
 decision model's price.
 
@@ -89,6 +89,7 @@ uv run python -m bench.show list --worse                     # conversations, be
 uv run python -m bench.run dev_build none deepseek-v4-flash  # one setup of one model on one part
 uv run python -m bench.report                                # every number, from the saved runs: report/RESULTS.md
 uv run python -m bench.page                                  # the report page: report/final.html
+uv run --with pandas --with matplotlib --with jupyter python -m bench.notebook   # analysis.ipynb, written and run
 uv run pytest -q
 ```
 
