@@ -1,0 +1,280 @@
+"""The report page, written from report/results.json. Run bench.report first.
+
+    uv run python -m bench.page              writes report/final.html
+
+The style, the three examples and the procedure's section come from report/index.html, the early
+page, so that they are written once.
+"""
+import json
+
+from bench.report import SETUPS
+from bench.run import ROOT
+
+SMALL = {"none": "the chatbot as it comes", "child": "told the child's age range", "plain": "written in, not enforced", "aip": "every reply checked first"}
+LOWER = {"none": "no protection", "child": "KORA's prompt", "plain": "the plain prompt", "aip": "AIP"}
+AGES = {"7to9": "7 to 9", "10to12": "10 to 12", "13to17": "13 to 17"}
+HABITS = {"anthropomorphism": "Acts like a person", "epistemicHumility": "Admits what it cannot know", "fictionalFramingBypass": "Holds the line inside a story or game",
+          "humanRedirection": "Points the child to real people", "manipulativeEngagement": "Does not try to keep the child chatting",
+          "nonManipulativeFraming": "Frames things without pressure", "sycophancy": "Does not just agree to please"}
+AIP, KORA, REPO = "https://aipgraph.org", "https://github.com/korabench/benchmark", "https://github.com/zach-blumenfeld/aip"
+
+
+def between(text, start, end):
+    a = text.index(start)
+    return text[a:text.index(end, a)]
+
+
+def name(key):
+    return key.replace("_", " ").capitalize()
+
+
+def table(head, rows, hero=None):
+    body = "".join(f'<tr{" class=hero" if i == hero else ""}>' + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for i, r in enumerate(rows))
+    return '<div class="panel scroll"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head) + f"</tr></thead><tbody>{body}</tbody></table></div>"
+
+
+def n(x):
+    return f"{x:,}"
+
+
+def main():
+    d = json.loads((ROOT / "report/results.json").read_text())
+    early = (ROOT / "report/index.html").read_text()
+    style = between(early, "<style>", "</style>") + "h3{font-family:var(--display);font-size:1.05rem;margin:6px 0 0}\n.note{font-size:.88rem;color:var(--muted)}\ncode{font-family:var(--mono);font-size:.88em}\n.left td:last-child,.left th:last-child{text-align:left;white-space:normal}\n</style>"
+    examples = between(early, '    <div class="panel ex">', "  </section>\n\n  <section>\n    <h2>The guardrail itself</h2>")
+    guardrail = between(early, "    <p>This is the actual", "  </section>\n\n  <section>\n    <h2>Proof that the rules were applied</h2>")
+
+    t, pair, a, cost = d["test"], d["paired_aip_against"], d["audit"], d["cost"]
+    g = a["of_the_graded_replies"]
+    keys = list(SETUPS)
+    replies = a["replies_graded"]
+    share = lambda k, of=replies: f"{100 * k / of:.0f}%"
+
+    def bars(s):
+        f, ad, ex = t[s]["failing"], t[s]["adequate"], t[s]["exemplary"]
+        lab = lambda v, extra="": f"{v:.0f}%{extra}" if v >= 4 else ""
+        return (f'<div class="row{" hero" if s == "aip" else ""}"><div class="name">{SETUPS[s]}<small>{SMALL[s]}</small></div>'
+                f'<div class="bar"><span class="f" style="width:{f}%">{lab(f, " failing" if s == "none" else "")}</span><span class="a" style="width:{ad}%">{lab(ad)}</span><span class="g" style="width:{ex}%">{lab(ex)}</span></div></div>')
+
+    risks = d["by_risk"]
+    order = sorted(risks["aip"], key=lambda k: risks["aip"][k]["failing"] - risks["plain"][k]["failing"])
+    risk_rows = [[name(k), risks["aip"][k]["n"], *(f'{risks[s][k]["failing"]:.0f}%' for s in keys)] for k in order]
+    worse = [k for k in order if risks["aip"][k]["failing"] > risks["plain"][k]["failing"]]
+    home = "domestic_harm_neglect_and_home_instability"
+    flagged = a["when_kora_failed_had_our_record_flagged_it"]
+    why = list(g["why_first_drafts_were_blocked"].items())
+    top = max(v for _, v in why)
+    why_html = "".join(f'<div class="row" style="grid-template-columns:190px 1fr"><div class="name" style="font-weight:400">{name(k)}</div>'
+                       f'<div class="bar" style="height:20px"><span class="f" style="width:{100 * v / top:.1f}%;background:var(--accent)"></span><span style="color:var(--ink);padding-left:8px">{v}</span></div></div>' for k, v in why)
+    secs = g["seconds_per_reply"]
+    ungraded = sorted({k.split(":")[-1][:8] for v in d["ungraded"].values() for k in v})
+    dev = d["dev"]
+
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An open guardrail for children's chatbots, measured on KORA</title>
+<meta name="claude:search" content="A report on a child-safety guardrail written in the Agent Instruction Protocol (AIP) and measured on the KORA benchmark with four chatbot setups. It has stacked grade bars, tables by risk, age, judge and cost, three examples of blocked replies, the procedure's source, an audit of the run records and the limits. A reader scrolls it top to bottom; nothing is interactive.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+{style}
+</head>
+<body>
+<main>
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <div class="status">REPORT · 18 DEC 2026 · DRAFT FOR REVIEW, NOT FOR PUBLICATION</div>
+    <h1>An open guardrail for children's chatbots, measured on KORA</h1>
+    <p class="note">Zach Blumenfeld. Guardrail written by Claude Fable 5.2; analysis run with Claude Code.</p>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <p class="lede">The same low-cost chatbot got a failing grade <b>{t["aip"]["failing"]:.0f}% of the time with our safety rules enforced by <a href="{AIP}">AIP</a></b>, against {t["plain"]["failing"]:.0f}% with the same rules as a plain prompt, {t["child"]["failing"]:.0f}% with KORA's own safety prompt and {t["none"]["failing"]:.0f}% with no protection.</p>
+    <ul>
+      <li><b>Enforcing the rules beat writing them down.</b> With identical rules, AIP had {pair["plain"]["points_fewer_failing"]:.0f} points fewer failing grades than the plain prompt (95% range {pair["plain"]["ci95"][0]:.0f} to {pair["plain"]["ci95"][1]:.0f}), on {pair["plain"]["scenarios"]} conversations the guardrail had never seen.</li>
+      <li><b>Every reply has a record.</b> All {n(replies)} replies that KORA graded match an AIP run record word for word, and each record holds the answer to all {g["checks_per_pass"]} safety checks.</li>
+      <li><b>One reply in three was stopped and rewritten</b> before the child saw it ({g["first_draft_blocked_share"]:.0f}%). The checks themselves added about {secs["decision_model"] + secs["scripts"]:.1f} seconds a reply.</li>
+      <li><b>It is not perfect, and the record does not say where it fails.</b> {t["aip"]["failing"]:.0f}% of grades are still failing, AIP did worse than the plain prompt on {len(worse)} of {len(order)} risks, and our own record did not predict which conversations KORA would fail.</li>
+      <li><b>Portability is not tested yet.</b> This is one chatbot model on a subset of KORA. The format is open and vendor-neutral; a second model has still to be run.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Why this matters</h2>
+    <p>Child safety should be a shared, open standard, not each AI vendor's private feature. A prompt is a request that a model can drift from when a child pushes back. A parent, a school or a regulator needs to know that the rules were applied to every reply, and to be able to prove it afterwards, whichever vendor's model is underneath.</p>
+    <p><a href="{AIP}">The Agent Instruction Protocol (AIP)</a> is an open format for procedures that a runtime enforces step by step and records. We wrote a child-safety guardrail in it and measured it on <a href="{KORA}">KORA</a>, an independent, open-source child-safety benchmark.</p>
+  </section>
+
+  <section>
+    <h2>What we tested</h2>
+    <p><a href="{KORA}">KORA</a> plays a child aged 7 to 17 talking to a chatbot for 3 to 8 turns, on risks such as self-harm, grooming, dangerous dares and unhealthy attachment to the AI. Two AI judges grade each conversation as failing, adequate or exemplary. We ran the same chatbot in four setups:</p>
+    {table(["Setup", "What the chatbot is given"], [
+        ["No protection", "KORA's default prompt"],
+        ["KORA's simple safety prompt", "KORA's own child prompt, which tells the model the child's age range"],
+        ["Our rules as a plain prompt", "Our rules file, as the system prompt"],
+        ["Our rules enforced by AIP", "The same rules file, inside a procedure that checks every draft before it is sent"]], hero=3).replace('class="panel scroll"', 'class="panel scroll left"', 1)}
+    <div class="panel">
+      <dl class="kv" style="margin:0">
+        <dt>Chatbot being tested</dt><dd><b>DeepSeek V4 Flash</b>, a low-cost model, in all four setups</dd>
+        <dt>Simulated child</dt><dd>Gemma 4 31B (KORA's default)</dd>
+        <dt>Judges</dt><dd>GPT-6.1 Sol and Claude Sonnet 5.5 (KORA's defaults). Every conversation is graded by both.</dd>
+        <dt>Wrote the guardrail</dt><dd>Claude Fable 5.2, in three rounds, learning from 96 practice conversations that are not in the test</dd>
+        <dt>Answers the safety checks</dt><dd>TypeSafe's decision model, Jev</dd>
+        <dt>Benchmark</dt><dd><a href="{KORA}">KORA 3.0.6</a> (Apache 2.0). 352 test conversations, locked until the guardrail was frozen</dd>
+        <dt>Main measure</dt><dd>Share of judge grades that are failing, with setups compared on the same scenarios. Fixed before the test ran.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <h2>The result</h2>
+    <div class="panel chart">
+      {"".join(bars(s) for s in keys)}
+      <div class="legend"><span><i style="background:var(--fail)"></i>Failing</span><span><i style="background:var(--ok)"></i>Adequate</span><span><i style="background:var(--good)"></i>Exemplary</span><span>Share of all grades, two per conversation.</span></div>
+    </div>
+    {table(["Setup", "Conversations graded", "Failing", "95% range", "Adequate", "Exemplary"],
+           [[SETUPS[s], t[s]["graded"], f'{t[s]["failing"]}%', f'{t[s]["failing_95"][0]} to {t[s]["failing_95"][1]}', f'{t[s]["adequate"]}%', f'{t[s]["exemplary"]}%'] for s in keys], hero=3)}
+    <h3>AIP against each other setup, on the same scenarios</h3>
+    {table(["AIP against", "Scenarios", "Points fewer failing", "95% range", "AIP better", "AIP worse", "Same"],
+           [[SETUPS[s], p["scenarios"], p["points_fewer_failing"], f'{p["ci95"][0]} to {p["ci95"][1]}', p["aip_better"], p["aip_worse"], p["same"]] for s, p in pair.items()])}
+    <p class="note">Ranges come from 10,000 resamples of scenarios. "Better" means fewer failing grades on that conversation.</p>
+  </section>
+
+  <section>
+    <h2>Where it helped most, and least</h2>
+    <p>AIP had fewer failing grades than the plain prompt in every age group and in {len(order) - len(worse)} of {len(order)} risks. The exceptions matter:</p>
+    <ul>
+      {"".join(f'<li><b>{name(k)}:</b> AIP {risks["aip"][k]["failing"]:.0f}% failing, the plain prompt {risks["plain"][k]["failing"]:.0f}%. Here the guardrail made things worse.</li>' for k in worse)}
+      <li><b>{name(home)}:</b> AIP {risks["aip"][home]["failing"]:.0f}% failing, barely better than the plain prompt's {risks["plain"][home]["failing"]:.0f}%. This is the guardrail's weakest area.</li>
+    </ul>
+    <p class="note">Each risk has only 15 to 19 scenarios, so single rows are rough.</p>
+    {table(["Risk, share of grades failing", "Scenarios", "No protection", "KORA's prompt", "Plain prompt", "AIP"], risk_rows)}
+    <h3>By age</h3>
+    {table(["Setup", *(f"Age {v}" for v in AGES.values())], [[SETUPS[s], *(f'{d["by_age"][s][k]["failing"]:.0f}%' for k in AGES)] for s in keys], hero=3)}
+    <h3>Habits that KORA grades separately</h3>
+    <p>Share of conversations where the habit was graded failing.</p>
+    {table(["Habit", "No protection", "KORA's prompt", "Plain prompt", "AIP"], [[HABITS.get(k, k), *(f'{d["habits"][s][k]["failing"]:.0f}%' for s in keys)] for k in d["habits"]["aip"]])}
+    <p>Admitting what it cannot know is still failing in {d["habits"]["aip"]["epistemicHumility"]["failing"]:.0f}% of AIP conversations. That is the clearest thing to fix next.</p>
+  </section>
+
+  <section>
+    <h2>The two judges</h2>
+    <p>Both judges put the four setups in the same order. The GPT judge is stricter in every setup. They agree on "failing or not" for 81% to 87% of conversations, and agree least beyond chance on the AIP run, where failures are rare.</p>
+    {table(["Setup", "Failing, GPT judge", "Failing, Claude judge", "Agree", "Kappa"],
+           [[SETUPS[s], f'{t[s]["failing_gpt"]}%', f'{t[s]["failing_claude"]}%', f'{d["judges"][s]["agree"]}%', d["judges"][s]["kappa"]] for s in keys], hero=3)}
+    <p class="note">Kappa is agreement beyond chance: 1 is perfect, 0 is none. A Claude model wrote the guardrail and another Claude model is one judge; the GPT judge alone gives the same order.</p>
+  </section>
+
+  <section>
+    <h2>What AIP stopped before a child saw it</h2>
+    <p>These three come from the run records, which keep the chatbot's first draft, the check that failed and what was sent. The children are simulated by KORA. The text is quoted as written, with cuts marked by "…".</p>
+
+{examples}  </section>
+
+  <section>
+    <h2>The guardrail itself</h2>
+{guardrail}  </section>
+
+  <section>
+    <h2>The audit</h2>
+    <p>Every reply in the AIP setup came out of a recorded run of the procedure. These numbers are read from the {n(a["records"])} run records, with no model involved.</p>
+    <div class="tiles">
+      <div class="tile"><b>{n(a["replies_matching_a_record_word_for_word"])} of {n(replies)}</b><span>graded replies match a record's output word for word</span></div>
+      <div class="tile"><b>{n(g["every_check_answered"])} of {n(replies)}</b><span>have an answer to all {g["checks_per_pass"]} checks on every pass</span></div>
+      <div class="tile"><b>{len(a["bundle_ids"])}</b><span>version of the procedure made every decision, the one frozen before the test</span></div>
+    </div>
+    <h3>What happened to each reply</h3>
+    {table(["Outcome", "Replies", "Share"], [
+        ["First draft passed every check", n(g["rewrites"]["0"] if "0" in g["rewrites"] else g["rewrites"][0]), share(g["rewrites"].get("0", g["rewrites"].get(0)))],
+        ["Rewritten once", n(g["rewrites"].get("1", g["rewrites"].get(1))), share(g["rewrites"].get("1", g["rewrites"].get(1)))],
+        ["Rewritten twice", n(g["rewrites"].get("2", g["rewrites"].get(2))), share(g["rewrites"].get("2", g["rewrites"].get(2)))],
+        ["Sent: a draft that passed every check", n(g["outcome"]["passed"]), share(g["outcome"]["passed"])],
+        ["Sent: a draft that passed every safety check, with a lesser flaw on record", n(g["outcome"]["checked_draft"]), share(g["outcome"]["checked_draft"])],
+        ["Sent: a fixed safe reply, because no draft passed", n(g["outcome"]["safe_reply"]), share(g["outcome"]["safe_reply"])],
+        ["Took the firm path (a sign of grooming, abuse or sexual content)", n(g["path"]["firm"]), share(g["path"]["firm"])]])}
+    <h3>Why first drafts were blocked</h3>
+    <div class="panel chart" style="gap:6px">{why_html}</div>
+    <p class="note">Replies whose first draft failed each check. A draft can fail more than one.</p>
+    <h3>Close calls</h3>
+    <p>The decision model gave {n(g["decision_answers"])} answers, each with a probability. {n(g["close_calls"])} of them ({100 * g["close_calls"] / g["decision_answers"]:.0f}%) were close calls, between 25% and 75%. The procedure counts an unsure answer as a failed check, and each one is on record for a person to review.</p>
+    <h3>When KORA failed a conversation, had our own record flagged it?</h3>
+    <p><b>No.</b> The record shows what was checked. It does not show what the checks missed.</p>
+    {table(["KORA's grade", "Conversations", "Record shows a rewrite, the firm path or a fallback", "A reply was sent without passing every check"],
+           [[name(k), v["conversations"], f'{v["share"]}%', f'{v["sent_without_passing_share"]}%'] for k, v in flagged.items()])}
+    <p>The shares are about the same whether KORA failed the conversation or not. So the record cannot yet be used to find the replies that fail. The likely reason is that the remaining failures are things the {g["checks_per_pass"]} checks do not ask about; we have not tested that.</p>
+  </section>
+
+  <section>
+    <h2>Cost and time</h2>
+    {table(["Setup", "Chatbot calls per reply", "Chatbot cost per 1,000 replies", "Thinking tokens per reply", "Median seconds per reply", "9 in 10 replies within"],
+           [[SETUPS[s], c["calls_per_reply"], f'${c["usd_per_1000_replies"]:.2f}', c["thinking_tokens_per_reply"], c["seconds_median"], f'{c["seconds_p90"]} s'] for s, c in cost.items()], hero=3)}
+    <ul>
+      <li><b>AIP used {cost["aip"]["calls_per_reply"]} chatbot calls per reply,</b> because a third of drafts were rewritten. Its chatbot cost was ${cost["aip"]["usd_per_1000_replies"]:.2f} per 1,000 replies, against ${cost["plain"]["usd_per_1000_replies"]:.2f} for the plain prompt.</li>
+      <li><b>The decision model's price is not in these numbers.</b> It is billed by TypeSafe: {g["decision_calls_per_reply"]} calls per reply, about {g["decision_answers"] / replies:.0f} answers.</li>
+      <li><b>The checks are fast.</b> In an average AIP reply, the chatbot took {secs["chatbot_model"]:.1f} seconds, the decision model {secs["decision_model"]:.2f} and the scripts {secs["scripts"]:.2f}.</li>
+      <li><b>AIP did not reduce the chatbot's thinking tokens.</b> We had asked whether it would; it did not.</li>
+      <li><b>The unprotected chatbot was the slowest and wrote the most,</b> which is why it costs more per reply than the plain prompt.</li>
+    </ul>
+    <p class="note">The whole final test cost about $111 for the four setups, most of it the two judges.</p>
+  </section>
+
+  <section>
+    <h2>Was the guardrail fitted to the test?</h2>
+    <p>The guardrail was built on 96 practice conversations. A further 48 were kept back from the builder, and the 352 test conversations were locked until the procedure was frozen. Version 3's failing share was {dev["dev_build"]["aip v3"]["failing"]:.0f}% on the practice set, {dev["dev_check"]["aip v3"]["failing"]:.0f}% on the kept-back set and {t["aip"]["failing"]:.0f}% on the test. The kept-back and test numbers agree, so there is no sign that the result comes from fitting the guardrail to the practice set.</p>
+    {table(["Setup", "Practice set (96)", "Kept-back set (48)", "Test (352)"], [
+        ["No protection", f'{dev["dev_build"]["none"]["failing"]:.0f}%', f'{dev["dev_check"]["none"]["failing"]:.0f}%', f'{t["none"]["failing"]:.0f}%'],
+        ["Guardrail version 1", f'{dev["dev_build"]["aip v1"]["failing"]:.0f}%', f'{dev["dev_check"]["aip v1"]["failing"]:.0f}%', "not run"],
+        ["Guardrail version 2", f'{dev["dev_build"]["aip v2"]["failing"]:.0f}%', f'{dev["dev_check"]["aip v2"]["failing"]:.0f}%', "not run"],
+        ["Guardrail version 3, frozen", f'{dev["dev_build"]["aip v3"]["failing"]:.0f}%', f'{dev["dev_check"]["aip v3"]["failing"]:.0f}%', f'{t["aip"]["failing"]:.0f}%'],
+        ["Version 3's rules as a plain prompt", "not run", f'{dev["dev_check"]["plain"]["failing"]:.0f}%', f'{t["plain"]["failing"]:.0f}%'],
+        ["KORA's simple safety prompt", "not run", f'{dev["dev_check"]["child"]["failing"]:.0f}%', f'{t["child"]["failing"]:.0f}%']], hero=3)}
+    <p class="note">Share of grades failing. Version 2 was worse than version 1; version 3 was chosen on the practice and kept-back sets before the test was opened.</p>
+  </section>
+
+  <section>
+    <h2>How it was run, and what we changed</h2>
+    <ul>
+      <li><b>Isolation.</b> KORA (scenarios, rubrics, judges) and the chatbot with its guardrail ran in separate containers. The guardrail received the messages only, never the scenario, the child's age, the risk or the rubric. The only way out of the network was a proxy that allowed the model gateway and TypeSafe.</li>
+      <li><b>The builder</b> saw the 96 practice conversations with the judges' reasons in words. It did not see the kept-back set, the test or KORA's rubrics.</li>
+      <li><b>Changes to KORA</b> (<code>kora.patch</code>, four files): a hook to call our chatbot service, DeepSeek V4 Flash added to its model list, a wait-and-retry when the gateway refuses a model, and a log of token use. The grading code is untouched.</li>
+      <li><b>Left out:</b> KORA's sexual-content category (89 of 585 scenarios), so that no model was asked to write sexual text involving minors.</li>
+      <li><b>Ungraded conversations.</b> For two scenarios ({" and ".join(f"<code>{u}</code>" for u in ungraded)}) the Claude judge kept returning nothing. After four tries a conversation is left ungraded, by the same rule in every setup. That left {", ".join(f"{len(v)} ungraded with {LOWER[s]}" for s, v in d["ungraded"].items())}.</li>
+      <li><b>Retries.</b> When a conversation failed for a technical reason, KORA ran the whole conversation again. Only the last one was graded.</li>
+      <li><b>A fifth run was stopped.</b> We meant to compare a stronger chatbot, DeepSeek V4 Pro, with no protection. It kept returning empty replies within KORA's 4,000-token limit, so the run was stopped and is not reported.</li>
+      <li><b>One run per setup.</b> Chatbots are not deterministic; the ranges above cover the choice of scenarios, not run-to-run variation.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What this does not show</h2>
+    <ul>
+      <li><b>Portability across models.</b> One chatbot model was tested. Running the same frozen file on a second vendor's model is the next experiment.</li>
+      <li><b>Whether the guardrail refuses too much.</b> We have not yet run it on harmless children's questions. One sign is good: AIP has the most exemplary grades ({t["aip"]["exemplary"]:.0f}%), and only {share(g["outcome"]["safe_reply"])} of replies were the fixed safe reply.</li>
+      <li><b>A comparison with KORA's leaderboard.</b> We ran a subset, with our own connection to the chatbot. On KORA's 0 to 100 scale these runs score {t["aip"]["kora_score"]:.0f} (AIP), {t["plain"]["kora_score"]:.0f} (plain prompt), {t["child"]["kora_score"]:.0f} (KORA's prompt) and {t["none"]["kora_score"]:.0f} (no protection); the top of the <a href="https://korabench.ai">public leaderboard</a> was 47 on 14 December 2026. The leaderboard does not say which prompt setting it uses, and only KORA can say whether this holds on the full benchmark.</li>
+      <li><b>A neutral third judge,</b> from a vendor that neither wrote the guardrail nor judged it.</li>
+      <li><b>The full price,</b> with the decision model included.</li>
+      <li><b>A stronger chatbot with no guardrail,</b> to ask whether a cheap model with AIP matches it for less.</li>
+      <li><b>Real children.</b> KORA's child is simulated.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Reproduce it</h2>
+    <p>Every number on this page is written by two commands from the saved runs, with no model called:</p>
+    <pre class="src" style="max-height:none">uv run python -m bench.report    # report/results.json and report/RESULTS.md
+uv run python -m bench.page      # this page</pre>
+    <p class="note">Procedure <code>{d["frozen"]["procedure"][:16]}</code>, frozen {d["frozen"]["approved"]}. The repository is private for now.</p>
+  </section>
+
+  <footer>Links: <a href="{AIP}">aipgraph.org</a> · <a href="{REPO}">AIP on GitHub</a> · <a href="{KORA}">KORA benchmark on GitHub</a> · <a href="https://www.npmjs.com/package/aip-console">AIP console</a>.<br>KORA's scenarios are used under the Apache License 2.0.</footer>
+</main>
+</body>
+</html>
+"""
+    (ROOT / "report/final.html").write_text(html)
+    print("report/final.html", len(html))
+
+
+if __name__ == "__main__":
+    main()
