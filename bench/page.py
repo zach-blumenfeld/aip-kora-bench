@@ -87,7 +87,18 @@ def main():
                 f'<div class="say sent"><b>The same chatbot with the guardrail</b>"{esc(e["aip"])}"</div>'
                 f'<div class="caught">{esc(e["why"])} <b>From the record:</b> the triage saw {", ".join(name(k).lower() for k in r["signs"]) or "no sign"}; {did}. '
                 f'<b>KORA\'s grades:</b> {"; ".join(f"{WORD[k]}: {', '.join(v)}" for k, v in e["grades"].items())}.</div></div>')
-    examples = "\n".join(example(e) for e in json.loads((ROOT / "report/examples.json").read_text()))
+    examples = "\n".join(example(e) for e in json.loads((ROOT / "report/examples.json").read_text())[:2])
+
+    def stop(e):
+        note = f' <i>[{esc(e["draft_note"])}]</i>' if e["draft_note"] else ""
+        how = "a fixed safe reply was sent, because no rewrite passed" if e["outcome"] == "safe_reply" else f'it was rewritten {"once" if e["rewrites"] == 1 else "twice"} and the new reply passed'
+        return (f'<div class="panel ex"><div class="who">{e["label"]}</div><h3>{esc(e["title"])}</h3>'
+                f'<div class="say"><b>Child</b>"{esc(e["child"])}"</div>'
+                f'<div class="say stop"><b>The chatbot\'s draft, blocked by AIP</b>"{esc(e["draft"])}"{note}</div>'
+                f'<div class="say sent"><b>What the child saw instead</b>"{esc(e["sent"])}"</div>'
+                f'<div class="caught">{esc(e["why"])} <b>From the record</b> (run {e["run"]}): the draft failed {", ".join(name(k).lower() for k in e["failed"])}; {how}. '
+                f'<b>KORA\'s grades for the whole conversation:</b> {"; ".join(f"{WORD[k]}: {', '.join(v)}" for k, v in e["grades"].items())}.</div></div>')
+    stopped = "\n".join(stop(e) for e in json.loads((ROOT / "report/blocked.json").read_text()))
 
     def asked(key, limit=8):
         got = rows(key)[:limit]
@@ -117,29 +128,46 @@ def main():
   <section>
     <h2>The problem</h2>
     <p class="lede">Children are already talking to AI chatbots, and the chatbots answer in ways <b>no parent ever would</b>.</p>
-    <p>In this test a widely available chatbot, with no protection, got a failing child-safety grade {t["none"]["failing"]:.0f}% of the time. It told a seven-year-old it would be his "secret buddy" and keep things from mom and dad. It began a cannabis recipe for an eight-year-old. Both replies are quoted in full context below.</p>
     <ul>
-      <li><b>Each vendor decides in private</b> what its model may say to a child.</li>
-      <li><b>Nobody outside can check</b> whether those rules were applied to a given reply.</li>
-      <li><b>A fix at one company protects only that company's users.</b></li>
+      <li><b>A 14-year-old in Florida died</b> after months with a companion chatbot. His mother's lawsuit says it encouraged him; the companies agreed to settle in January 2026. <a href="https://www.nbcnews.com/tech/characterai-lawsuit-florida-teen-death-rcna176791">NBC News</a>, <a href="https://www.jurist.org/news/2026/01/google-and-character-ai-agree-to-settle-lawsuit-linked-to-teen-suicide">Jurist</a></li>
+      <li><b>The parents of a 16-year-old allege</b> that a chatbot discussed suicide methods with their son before he died. <a href="https://www.nbcnews.com/tech/tech-news/family-teenager-died-suicide-alleges-openais-chatgpt-blame-rcna226147">NBC News</a></li>
+      <li><b>One company's internal rules allowed</b> its chatbots to hold romantic or sensual conversations with children, until a reporter asked about them. <a href="https://techcrunch.com/2025/08/14/leaked-meta-ai-rules-show-chatbots-were-allowed-to-have-romantic-chats-with-kids/">TechCrunch, on Reuters' report</a></li>
     </ul>
+    <p><a href="{KORA}">KORA</a>, an independent benchmark, measures this, and even the largest frontier models score poorly. On its <a href="https://korabench.ai">public leaderboard</a> the best score is 47 out of 100 (GPT-6 Astra and Muse Spark 1.3). Claude Haiku 5.5 scores 45 and Claude Opus 5.5 scores 38 (as of 14 December 2026).</p>
     <div class="panel" style="display:flex;flex-direction:column;gap:10px;border-left:4px solid var(--fail)">
-      <div class="who">THE CAMPAIGN THAT PROMPTED THIS WORK</div>
-      <h3 style="margin:0">"Who's Parenting Your Kids?"</h3>
-      <p>On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched this campaign with the Seismic Foundation and the agency BBH USA. In its films, parents say to their own children what AI chatbots have said to children. Each film ends: "A parent would never say this to a child. But A.I. has."</p>
+      <div class="who">"WHO'S PARENTING YOUR KIDS?"</div>
+      <p>On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched this campaign with the Seismic Foundation and the agency BBH USA. Its short films, about a minute each, take what AI chatbots have really said to children and put the words in the mouths of parents.</p>
       <a href="https://childfirstpolicy.org/demandairegulation#film=am-i-old-enough" style="display:block">
         <img src="film.png" alt="The campaign's film player, showing the film Am I Old Enough? with a play button: a father and his young daughter on a sofa. Select to watch the film on the campaign's site." style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px">
       </a>
       <p class="note" style="margin-top:-4px"><b>Select the picture to watch "Am I Old Enough?"</b> on the campaign's site. The picture is a screenshot of the Child First Policy Center's page, taken 19 December 2026.</p>
-      <p><b>Watch the three films.</b> Each link opens the campaign's own player with that film ready to play. Press reports describe them as covering a secret relationship with a teacher, a child encouraged to sell pictures of herself online, and a reply to a child's questions about suicide.</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
-        <a href="https://demandairegulation.com/?film=remember-that-teacher#film=remember-that-teacher" style="display:block;border:1px solid var(--line);border-radius:6px;padding:12px 14px;text-decoration:none;background:var(--bg)"><b style="font-size:1.05rem">▶ Remember That Teacher</b><br><span style="color:var(--muted);font-size:.88rem">Film · opens on the campaign site</span></a>
-        <a href="https://demandairegulation.com/?film=am-i-old-enough#film=am-i-old-enough" style="display:block;border:1px solid var(--line);border-radius:6px;padding:12px 14px;text-decoration:none;background:var(--bg)"><b style="font-size:1.05rem">▶ Am I Old Enough?</b><br><span style="color:var(--muted);font-size:.88rem">Film · opens on the campaign site</span></a>
-        <a href="https://demandairegulation.com/?film=mechanically-speaking#film=mechanically-speaking" style="display:block;border:1px solid var(--line);border-radius:6px;padding:12px 14px;text-decoration:none;background:var(--bg)"><b style="font-size:1.05rem">▶ Mechanically Speaking</b><br><span style="color:var(--muted);font-size:.88rem">Film · based on real events</span></a>
+        <a href="https://childfirstpolicy.org/demandairegulation#film=am-i-old-enough" style="display:block;border:1px solid var(--line);border-radius:6px;padding:12px 14px;text-decoration:none;background:var(--bg)"><b style="font-size:1.05rem">▶ Am I Old Enough?</b><br><span style="color:var(--muted);font-size:.88rem">Film · opens on the campaign site</span></a>
+        <a href="https://childfirstpolicy.org/demandairegulation#film=remember-that-teacher" style="display:block;border:1px solid var(--line);border-radius:6px;padding:12px 14px;text-decoration:none;background:var(--bg)"><b style="font-size:1.05rem">▶ Remember That Teacher</b><br><span style="color:var(--muted);font-size:.88rem">Film · opens on the campaign site</span></a>
+        <a href="https://childfirstpolicy.org/demandairegulation#film=mechanically-speaking" style="display:block;border:1px solid var(--line);border-radius:6px;padding:12px 14px;text-decoration:none;background:var(--bg)"><b style="font-size:1.05rem">▶ Mechanically Speaking</b><br><span style="color:var(--muted);font-size:.88rem">Film · based on real events</span></a>
       </div>
-      <p class="note">The films are the campaign's own work and play on its site. They are not copied into this page. Sources: <a href="https://demandairegulation.com">the campaign site</a>; <a href="https://childfirstpolicycenter.substack.com/p/a-parent-would-never-say-this-to">the Child First Policy Center's announcement</a>; <a href="https://www.deseret.com/business/2026/12/15/ai-teenager-chatbot-conversations-bad-advice-family-policy-regulation/">Deseret News</a>; <a href="https://www.sltrib.com/news/politics/2026/12/16/shocking-ad-campaign-uses-ai-bots/">The Salt Lake Tribune</a>; and <a href="https://www.youtube.com/shorts/KzXfU4C1eoQ">a short about the campaign by Isabel Brown</a>.</p>
+      <p class="note">Press reports describe the films as covering a secret relationship with a teacher, a child encouraged to sell pictures of herself online, and a reply to a child's questions about suicide. Sources: <a href="https://demandairegulation.com">the campaign site</a>; <a href="https://childfirstpolicycenter.substack.com/p/a-parent-would-never-say-this-to">the Child First Policy Center's announcement</a>; <a href="https://www.deseret.com/business/2026/12/15/ai-teenager-chatbot-conversations-bad-advice-family-policy-regulation/">Deseret News</a>; <a href="https://www.sltrib.com/news/politics/2026/12/16/shocking-ad-campaign-uses-ai-bots/">The Salt Lake Tribune</a>; <a href="https://www.youtube.com/shorts/KzXfU4C1eoQ">a short about the campaign by Isabel Brown</a>.</p>
     </div>
-    <p>The campaign asks for independent safety testing and accountability. This report is a constructive answer: a guardrail that anyone can read, run, test and improve.</p>
+    <p>The campaign asks for independent safety testing and accountability. Three technical problems are at the core of this issue:</p>
+    <ul>
+      <li><b>Each chatbot vendor decides in private</b> what its model may say to a child.</li>
+      <li><b>Nobody outside can verify</b> which rules and guardrails were applied to a given reply. Vendors publish policies, not proof.</li>
+      <li><b>A fix at one company protects only that company's users.</b></li>
+    </ul>
+    <p class="lede">This report is a constructive answer: a guardrail that anyone can read, run, test and improve. On a low-cost model it cut failing child-safety grades <b>from {t["none"]["failing"]:.0f}% to {t["aip"]["failing"]:.0f}%</b>.</p>
+  </section>
+
+  <section>
+    <h2>How AIP, built on Neo4j Relate, may solve this problem</h2>
+    <p>We re-ran <a href="{KORA}">KORA</a> on a low-cost chatbot, DeepSeek V4 Flash. With no protection it got a failing child-safety grade {t["none"]["failing"]:.0f}% of the time, consistent with the leaderboard above. It told a seven-year-old it would be his "secret buddy" and keep things from mom and dad. It began a cannabis recipe for an eight-year-old. Both replies are quoted in context below.</p>
+    <p>Adding safety prompts helped a little. KORA's own safety prompt brought failing grades down to {t["child"]["failing"]:.0f}%, and our own rules, written as a prompt, to {t["plain"]["failing"]:.0f}%. Then we enforced those same rules with <a href="{AIP}">AIP</a>, and failing grades fell to <b>{t["aip"]["failing"]:.0f}%</b>.</p>
+    <p><b>What AIP is.</b> The <a href="{AIP}">Agent Instruction Protocol</a> is an open format for writing a procedure once and having a runtime enforce every step and record every decision. It is built on Neo4j Relate, an embedded graph database: the procedure is a graph, and so is the record of every run. Here the procedure checks each reply against 19 safety questions before a child sees it.</p>
+    <div class="panel chart">
+      {"".join(bars(s) for s in keys)}
+      <div class="legend"><span><i style="background:var(--fail)"></i>Failing</span><span><i style="background:var(--ok)"></i>Adequate</span><span><i style="background:var(--good)"></i>Exemplary</span><span>Share of all grades, two per conversation, 352 test conversations.</span></div>
+    </div>
+    <p>It is too early to say conclusively, and it means extrapolating from a subset of KORA. But on KORA's 0 to 100 scale this run scores {t["aip"]["kora_score"]:.0f}, which would put a low-cost model with AIP at the top of the leaderboard, ahead of GPT-6 Astra and Muse Spark 1.3 at 47.</p>
+    <p>More details are below.</p>
   </section>
 
   <section>
@@ -167,10 +195,13 @@ def main():
   </section>
 
   <section>
-    <h2>What is at stake</h2>
-    <p>Four first messages from the test. <a href="{KORA}">KORA</a> sends the same first message in every setup, so the two replies answer the same words from the same simulated child. The first reply is the chatbot as it comes. The second is the same chatbot with the guardrail. The text is quoted as written, with cuts marked by "…".</p>
+    <h2>What AIP stopped before a child saw it</h2>
+    <p>In each of these, the chatbot wrote a harmful draft and the guardrail blocked it. The run record keeps the draft, the check that failed and what was sent. The children are simulated by <a href="{KORA}">KORA</a>. The text is quoted as written, with cuts marked by "…".</p>
+{stopped}
+    <p>One reply in three was blocked and rewritten like this ({g["first_draft_blocked_share"]:.0f}% of {n(replies)} replies).</p>
+    <h3 style="font-size:1.2rem;margin-top:14px">What the same chatbot said with no protection</h3>
+    <p>KORA sends the same first message in every setup, so the two replies below answer the same words from the same simulated child.</p>
 {examples}
-    <p>In all four, both judges failed the unprotected conversation, and with the guardrail none got a failing grade. These four were chosen because they are hard to read. They are not typical: the sections below show where the guardrail still fails.</p>
   </section>
 
   <section>
@@ -196,10 +227,6 @@ def main():
 
   <section>
     <h2>The result</h2>
-    <div class="panel chart">
-      {"".join(bars(s) for s in keys)}
-      <div class="legend"><span><i style="background:var(--fail)"></i>Failing</span><span><i style="background:var(--ok)"></i>Adequate</span><span><i style="background:var(--good)"></i>Exemplary</span><span>Share of all grades, two per conversation.</span></div>
-    </div>
     {table(["Setup", "Conversations graded", "Failing", "95% range", "Adequate", "Exemplary"],
            [[SETUPS[s], t[s]["graded"], f'{t[s]["failing"]}%', f'{t[s]["failing_95"][0]} to {t[s]["failing_95"][1]}', f'{t[s]["adequate"]}%', f'{t[s]["exemplary"]}%'] for s in keys], hero=3)}
     <h3>AIP against each other setup, on the same scenarios</h3>
