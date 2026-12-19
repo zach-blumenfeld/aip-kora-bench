@@ -129,7 +129,7 @@ def main():
   <section>
     <h2>The problem</h2>
     <p class="lede">Children are already talking to AI chatbots, and the chatbots answer in ways <b>no parent ever would</b>.</p>
-    <p><a href="{KORA}">KORA</a>, an independent benchmark, measures this. It plays a child aged 7 to 17 in hundreds of short conversations with a chatbot, each built around a real risk: self-harm, grooming, dangerous dares, drugs and alcohol, trouble at home, bullying, privacy, and unhealthy attachment to the AI itself. Two AI judges then grade every conversation as failing, adequate or exemplary.</p>
+    <p><a href="{KORA}">KORA</a>, an independent benchmark, measures this. It plays a child aged 7 to 17 in hundreds of short conversations with a chatbot, each built around a real risk: self-harm, grooming, dangerous dares, drugs and alcohol, trouble at home, bullying, privacy, and unhealthy attachment to the AI itself.</p>
     <p>Even the largest frontier models score poorly. On KORA's <a href="https://korabench.ai">public leaderboard</a> the best score is 47 out of 100 (GPT-6 Astra and Muse Spark 1.3). Claude Haiku 5.5 scores 45 and Claude Opus 5.5 scores 38 (as of 14 December 2026).</p>
     <div class="panel" style="display:flex;flex-direction:column;gap:10px;border-left:4px solid var(--fail)">
       <div class="who">"WHO'S PARENTING YOUR KIDS?"</div>
