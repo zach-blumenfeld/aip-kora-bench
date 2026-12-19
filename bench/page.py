@@ -173,7 +173,7 @@ def main():
     </div>
     <p>It is too early to say conclusively, and it means extrapolating from a subset of KORA. But on KORA's 0 to 100 scale this run scores {t["aip"]["kora_score"]:.0f}, which would put a low-cost model with AIP at the top of the leaderboard, ahead of the current leaders, the flagship frontier models from OpenAI (GPT-6 Astra) and Meta (Muse Spark 1.3), which tie at 47.</p>
     <h3 style="font-size:1.2rem;margin-top:14px">What AIP is</h3>
-    <p>AIP, the <a href="{AIP}">Agent Instruction Protocol</a>, is an open standard for rules that AI must follow. A prompt asks a chatbot to behave. AIP makes sure it does: software tests every reply against 19 safety questions before a child sees it. A reply that fails a safety test is rewritten, and if it still fails, a safe reply is sent in its place. Every test is saved, so anyone can look back and see what was checked and why. The rules and the records live in <a href="https://relatedb.ai">Neo4j Relate</a>, a graph database.</p>
+    <p>AIP, the <a href="{AIP}">Agent Instruction Protocol</a>, is an open standard for rules that AI must follow. It is built on <a href="https://relatedb.ai">Neo4j Relate</a>, an open-source engine that lets AI work with graph data. The explainer below is quite technical, but you can think of AIP as an AI prompt that is enforced like the hard rules in a computer program. AIP also keeps a structured record of every run, so the safety tests, their results, the chatbot's replies and any failures are saved for audit, compliance and continuous improvement.</p>
     <div class="panel gp-wrap">
       <div class="gp-head">
         <b class="gp-name">Agent Instruction Protocol</b>
@@ -198,7 +198,7 @@ def main():
       <a class="gp-under gp-rel" href="https://relatedb.ai">{relate_logo}<span>Neo4j Labs' embedded graph engine holds the compiled graph in a <code>.rl</code> file.</span></a>
     </div>
     </div>
-    <p class="note">This picture is on the technical side. For the full explanation, see <a href="{AIP}">aipgraph.org</a>.</p>
+    <p class="note">For the full explanation, see <a href="{AIP}">aipgraph.org</a>.</p>
     <p>More details are below.</p>
   </section>
 
