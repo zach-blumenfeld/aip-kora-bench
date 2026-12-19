@@ -112,7 +112,7 @@ def main():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Graph Guardrails Cut Unsafe AI Chats with Children from 83% to 15%</title>
+<title>Graph Guardrails Cut a Chatbot's Child-Safety Failures by 82% on the KORA Benchmark</title>
 <meta name="claude:search" content="A report on a child-safety guardrail written in the Agent Instruction Protocol (AIP) and measured on the KORA benchmark with four chatbot setups. It has stacked grade bars, tables by risk, age, judge and cost, three examples of blocked replies, the procedure's source, an audit of the run records and the limits. A reader scrolls it top to bottom; nothing is interactive.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 {style}
@@ -121,8 +121,8 @@ def main():
 <main>
   <header style="display:flex;flex-direction:column;gap:10px">
     <div class="status">REPORT · 19 DEC 2026 · DRAFT FOR REVIEW, NOT FOR PUBLICATION</div>
-    <h1>Graph Guardrails Cut Unsafe AI Chats with Children from {t["none"]["failing"]:.0f}% to {t["aip"]["failing"]:.0f}%</h1>
-    <p class="lede">Early results on the KORA child-safety benchmark: an open guardrail written in <a href="{AIP}">AIP</a> and built on Neo4j Relate checks every chatbot reply before a child sees it, and records every decision in a graph anyone can audit.</p>
+    <h1>Graph Guardrails Cut a Chatbot's Child-Safety Failures by {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}% on the KORA Benchmark</h1>
+    <p class="lede">In KORA's risky test conversations with a simulated child, a low-cost chatbot failed {t["none"]["failing"]:.0f}% of its safety grades unprotected and {t["aip"]["failing"]:.0f}% behind an open guardrail written in <a href="{AIP}">AIP</a> and built on Neo4j Relate, which checks every reply before a child sees it and records every decision in a graph anyone can audit.</p>
     <p class="note">Zach Blumenfeld. Guardrail written by Claude Fable 5.2; analysis run with Claude Code.</p>
   </header>
 
@@ -155,7 +155,7 @@ def main():
       <li><b>Nobody outside can verify</b> which rules and guardrails were applied to a given reply. Vendors publish policies, not proof.</li>
       <li><b>A fix at one company protects only that company's users.</b></li>
     </ul>
-    <p class="lede">This report is a constructive answer: a guardrail that anyone can read, run, test and improve. On a low-cost model it cut failing child-safety grades <b>from {t["none"]["failing"]:.0f}% to {t["aip"]["failing"]:.0f}%</b>.</p>
+    <p class="lede">This report is a constructive answer: a guardrail that anyone can read, run, test and improve. On a low-cost model, in KORA's risky test conversations, it cut failing child-safety grades <b>from {t["none"]["failing"]:.0f}% to {t["aip"]["failing"]:.0f}%</b>.</p>
   </section>
 
   <section>
