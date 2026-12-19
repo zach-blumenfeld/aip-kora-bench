@@ -127,6 +127,10 @@ def main():
       <div class="who">THE CAMPAIGN THAT PROMPTED THIS WORK</div>
       <h3 style="margin:0">"Who's Parenting Your Kids?"</h3>
       <p>On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched this campaign with the Seismic Foundation and the agency BBH USA. In its films, parents say to their own children what AI chatbots have said to children. Each film ends: "A parent would never say this to a child. But A.I. has."</p>
+      <a href="https://childfirstpolicy.org/demandairegulation#film=am-i-old-enough" style="display:block">
+        <img src="film.png" alt="The campaign's film player, showing the film Am I Old Enough? with a play button: a father and his young daughter on a sofa. Select to watch the film on the campaign's site." style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px">
+      </a>
+      <p class="note" style="margin-top:-4px"><b>Select the picture to watch "Am I Old Enough?"</b> on the campaign's site. The picture is a screenshot of the Child First Policy Center's page, taken 19 December 2026.</p>
       <p><b>Watch the three films.</b> Each link opens the campaign's own player with that film ready to play. Press reports describe them as covering a secret relationship with a teacher, a child encouraged to sell pictures of herself online, and a reply to a child's questions about suicide.</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
         <a href="https://demandairegulation.com/?film=remember-that-teacher#film=remember-that-teacher" style="display:block;border:1px solid var(--line);border-radius:6px;padding:12px 14px;text-decoration:none;background:var(--bg)"><b style="font-size:1.05rem">▶ Remember That Teacher</b><br><span style="color:var(--muted);font-size:.88rem">Film · opens on the campaign site</span></a>
