@@ -122,7 +122,7 @@ def main():
   <header style="display:flex;flex-direction:column;gap:10px">
     <div class="status">REPORT · 19 DEC 2026 · DRAFT FOR REVIEW, NOT FOR PUBLICATION</div>
     <h1>Can Graph Guardrails Make AI Safe for Children? {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}% Fewer Failures on KORA Benchmark</h1>
-    <p class="lede">Early results on the KORA child-safety benchmark: an open guardrail written in <a href="{AIP}">AIP</a> and built on Neo4j Relate checks every chatbot reply before a child sees it, and records every decision in a graph anyone can audit. This is a step toward child safety as a shared public standard.</p>
+    <p class="lede">Early results on the <a href="{KORA}">KORA</a> child-safety benchmark: an open guardrail written in <a href="{AIP}">AIP</a> and built on <a href="https://github.com/relatedb/relate">Neo4j Relate</a> checks every chatbot reply before a child sees it, and records every decision in a graph anyone can audit. This is a step toward child safety as a shared public standard.</p>
     <p class="note">Zach Blumenfeld. Guardrail written by Claude Fable 5.2; analysis run with Claude Code.</p>
   </header>
 
