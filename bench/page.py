@@ -145,7 +145,7 @@ def main():
       </div>
       <p class="note">Press reports describe the films as covering a secret relationship with a teacher, a child encouraged to sell pictures of herself online, and a reply to a child's questions about suicide. Sources: <a href="https://demandairegulation.com">the campaign site</a>; <a href="https://childfirstpolicycenter.substack.com/p/a-parent-would-never-say-this-to">the Child First Policy Center's announcement</a>; <a href="https://www.deseret.com/business/2026/12/15/ai-teenager-chatbot-conversations-bad-advice-family-policy-regulation/">Deseret News</a>; <a href="https://www.sltrib.com/news/politics/2026/12/16/shocking-ad-campaign-uses-ai-bots/">The Salt Lake Tribune</a>; <a href="https://www.youtube.com/shorts/KzXfU4C1eoQ">a short about the campaign by Isabel Brown</a>.</p>
     </div>
-    <p>The campaign asks for independent safety testing and accountability. Three technical problems are at the core of this issue:</p>
+    <p>The campaign asks for independent safety testing and accountability. We see three technical problems at the core of this issue:</p>
     <ul>
       <li><b>Each chatbot vendor decides in private</b> what its model may say to a child.</li>
       <li><b>Nobody outside can verify</b> which rules and guardrails were applied to a given reply. Vendors publish policies, not proof.</li>
