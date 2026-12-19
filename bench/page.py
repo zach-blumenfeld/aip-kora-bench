@@ -173,7 +173,7 @@ def main():
     </div>
     <p>It is too early to say conclusively, and it means extrapolating from a subset of KORA. But on KORA's 0 to 100 scale this run scores {t["aip"]["kora_score"]:.0f}, which would put a low-cost model with AIP at the top of the leaderboard, ahead of the current leaders, the flagship frontier models from OpenAI (GPT-6 Astra) and Meta (Muse Spark 1.3), which tie at 47.</p>
     <h3 style="font-size:1.2rem;margin-top:14px">What AIP is</h3>
-    <p>The <a href="{AIP}">Agent Instruction Protocol</a> is an open format for writing a procedure once and having a runtime enforce every step and record every decision. It is built on <a href="https://relatedb.ai">Neo4j Relate</a>, an embedded graph database: the procedure is a graph, and so is the record of every run. Here the procedure checks each reply against 19 safety questions before a child sees it.</p>
+    <p>AIP, the <a href="{AIP}">Agent Instruction Protocol</a>, is an open standard for rules that AI must follow. A prompt asks a chatbot to behave. AIP makes sure it does: software tests every reply against 19 safety questions before a child sees it. A reply that fails a safety test is rewritten, and if it still fails, a safe reply is sent in its place. Every test is saved, so anyone can look back and see what was checked and why. The rules and the records live in <a href="https://relatedb.ai">Neo4j Relate</a>, a graph database.</p>
     <div class="panel gp-wrap">
       <div class="gp-head">
         <b class="gp-name">Agent Instruction Protocol</b>
