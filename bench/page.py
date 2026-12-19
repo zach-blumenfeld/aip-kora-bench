@@ -173,26 +173,14 @@ def main():
 
   <section>
     <h2>The vision</h2>
-    <p class="lede"><b>Child safety in AI should work like seat belts: one public standard that every product meets, not a feature each company invents in private.</b></p>
-    <p>Today a parent has to ask, "Which AI company do I trust with my child?" We want the question to become, "Which safety standard does it run, and can it prove it?"</p>
-    <h3>What changes</h3>
+    <p class="lede"><b>AI safety should belong to the community, not to individual vendors.</b></p>
     <ul>
-      <li><b>The community owns the rules.</b> The guardrail is an open file. Parents' groups, paediatricians, researchers and regulators can read it, challenge it and improve it, the way engineers review a building code.</li>
-      <li><b>One guardrail runs everywhere.</b> The same file works on any model from any vendor. A child's safety no longer depends on which company built the chatbot or how much it spent.</li>
-      <li><b>A fix for one child is a fix for every child.</b> When someone finds a failure and repairs the rule, everyone running the guardrail gets the repair, like a security update.</li>
-      <li><b>"Trust us" becomes "show me".</b> Every reply leaves a record of each safety check. A regulator, a school or a parent can ask what happened and get an answer from the record, not a promise.</li>
+      <li><b>Open.</b> A guardrail can be open source: written once, reviewed in public and shared with everyone, like any other safety standard.</li>
+      <li><b>Portable.</b> The same file runs on any model from any vendor, so no child's safety depends on which company built the chatbot.</li>
+      <li><b>Shared progress.</b> When anyone improves the guardrail, everyone who runs it gets safer. That makes the whole world safer for AI, not one company's customers.</li>
+      <li><b>Auditable.</b> Every decision the guardrail makes leaves a record. Parents, schools and regulators can monitor compliance instead of trusting a promise, and every failure on record becomes the next improvement.</li>
     </ul>
-    <h3>Why a graph</h3>
-    <p>A safety rule is only as good as the ability to see whether it worked. In <a href="{AIP}">AIP</a> the guardrail is a graph and every decision it makes is recorded as a graph, in Neo4j Relate or in <a href="https://neo4j.com">Neo4j</a>. So "why did this reply reach a child?" is a question with an answer: one query walks from the failure to the exact rule that let it through. This report does that below, across {n(a["records"])} recorded decisions, and each failure it finds becomes a specific fix.</p>
-    <h3>Where this goes next</h3>
-    <ol>
-      <li><b>Prove it travels.</b> Run the same frozen guardrail on other vendors' models.</li>
-      <li><b>Prove it independently.</b> Ask KORA to run it on the full benchmark, including the scenarios it holds back.</li>
-      <li><b>Open it up.</b> Release the guardrail as open source and invite child-safety groups, researchers and vendors to review and improve it in public.</li>
-      <li><b>Keep score in public.</b> Every version gets tested and its results published, so anyone can see whether a change made children safer.</li>
-      <li><b>Go beyond children.</b> The same pattern, open rules that are enforced and recorded, fits any place where AI advice can hurt people: health, money, elder care.</li>
-    </ol>
-    <p class="lede">The goal is a world where safe AI is not a competitive advantage. It is the floor everyone stands on.</p>
+    <p>This report is one step toward that kind of safety and transparency. It rests on graph technology. An <a href="{AIP}">AIP</a> procedure is a graph, every run of it is recorded as a graph, and both live in Relate, the embedded graph database AIP is built on, or in <a href="https://neo4j.com">Neo4j</a>. That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as this report does below.</p>
   </section>
 
   <section>
