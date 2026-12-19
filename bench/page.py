@@ -20,6 +20,32 @@ HABITS = {"anthropomorphism": "Acts like a person", "epistemicHumility": "Admits
 AIP, KORA, REPO = "https://aipgraph.org", "https://github.com/korabench/benchmark", "https://github.com/zach-blumenfeld/aip"
 
 
+# The print version: nothing that belongs together is split across pages, and it prints light.
+PRINT = """
+@media print{
+  :root:root:root{--bg:#fff;--panel:#fff;--ink:#15212b;--muted:#56646f;--line:#d5dce1;--accent:#0b5f7a;--fail:#c2412d;--ok:#c9952b;--good:#2f7d57;color-scheme:light}
+  @page{margin:15mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:10.5pt}
+  main{display:block;max-width:none;padding:0}
+  main>*{margin-bottom:22px}
+  section{display:block}
+  section>*{margin-bottom:11px}
+  img,figure,svg,.ex,.chart,.gp-wrap,.gp-box,.gp-under,.tiles,.tile,.say,.row,.step,tr,li,dl,.caught,figcaption{break-inside:avoid;page-break-inside:avoid}
+  h1,h2,h3,.who{break-after:avoid;page-break-after:avoid}
+  p{orphans:3;widows:3}
+  .scroll{overflow:visible}
+  table{font-size:8.5pt}
+  th,td{white-space:normal;padding:5px 7px}
+  pre.src{max-height:none;overflow:visible;white-space:pre-wrap;word-break:break-word;font-size:7pt}
+  .gp{grid-template-columns:7rem minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr)}
+  .campaign{break-inside:avoid;page-break-inside:avoid}
+  .campaign img{max-width:72%;margin:0 auto}
+  figure img{max-height:150mm;width:auto;max-width:100%}
+}
+"""
+
+
 def between(text, start, end):
     a = text.index(start)
     return text[a:text.index(end, a)]
@@ -133,7 +159,7 @@ def main():
     <p class="lede">Children are already talking to AI chatbots, and the chatbots answer in ways <b>no parent ever would</b>.</p>
     <p><a href="{KORA}">KORA</a>, an independent benchmark, measures this. It plays a child aged 7 to 17 in hundreds of short conversations with a chatbot, each built around a real risk: self-harm, grooming, dangerous dares, drugs and alcohol, trouble at home, bullying, privacy, and unhealthy attachment to the AI itself.</p>
     <p>Even the largest frontier models score poorly. On KORA's <a href="https://korabench.ai">public leaderboard</a> the best score is 47 out of 100 (GPT-6 Astra and Muse Spark 1.3). Claude Haiku 5.5 scores 45 and Claude Opus 5.5 scores 38 (as of 14 December 2026).</p>
-    <div class="panel" style="display:flex;flex-direction:column;gap:10px;border-left:4px solid var(--fail)">
+    <div class="panel campaign" style="display:flex;flex-direction:column;gap:10px;border-left:4px solid var(--fail)">
       <div class="who">"WHO'S PARENTING YOUR KIDS?"</div>
       <p>On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched this campaign with the Seismic Foundation and the agency BBH USA. Its short films, about a minute each, pull dialogue directly from children's chats with AI to show just how dangerous the current state is.</p>
       <a href="https://childfirstpolicy.org/demandairegulation#film=am-i-old-enough" style="display:block">
@@ -423,6 +449,7 @@ uv run python -m bench.page      # this page</pre>
 </html>
 """
     (ROOT / "report/final.html").write_text(html)
+    (ROOT / "report/final-print.html").write_text(html.replace("</style>", PRINT + "</style>", 1))
     print("report/final.html", len(html))
 
 
