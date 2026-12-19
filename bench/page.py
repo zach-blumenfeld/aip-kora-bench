@@ -216,13 +216,12 @@ def main():
 
   <section>
     <h2>What we found</h2>
-    <p>Five findings from the test. The evidence for each is in the sections that follow.</p>
+    <p>Four findings from the test. The evidence for each is in the sections that follow.</p>
     <ul>
       <li><b>Enforcing the rules beat writing them down.</b> With identical rules, AIP had {pair["plain"]["points_fewer_failing"]:.0f} points fewer failing grades than the plain prompt (95% range {pair["plain"]["ci95"][0]:.0f} to {pair["plain"]["ci95"][1]:.0f}), on {pair["plain"]["scenarios"]} conversations the guardrail had never seen.</li>
       <li><b>Every reply has a record.</b> All {n(replies)} replies that KORA graded match an AIP run record word for word, and each record holds the answer to all {g["checks_per_pass"]} safety checks.</li>
       <li><b>One reply in three was stopped and rewritten</b> before the child saw it ({g["first_draft_blocked_share"]:.0f}%). The checks themselves added about {secs["decision_model"] + secs["scripts"]:.1f} seconds a reply.</li>
       <li><b>It is not perfect, and the graph shows where.</b> {t["aip"]["failing"]:.0f}% of grades are still failing, and AIP did worse than the plain prompt on {len(worse)} of {len(order)} risks. Cypher queries over the run records trace the worst groups to rules that were never written, and each one becomes a proposed change to the guardrail.</li>
-      <li><b>Portability is not tested yet.</b> This is one chatbot model on a subset of KORA. The format is open and vendor-neutral; a second model has still to be run.</li>
     </ul>
   </section>
 
@@ -235,6 +234,10 @@ def main():
     <p>KORA sends the same first message in every setup, so the two replies below answer the same words from the same simulated child.</p>
 {examples}
   </section>
+
+  <section>
+    <h2>How the guardrail works</h2>
+{guardrail}  </section>
 
   <section>
     <h2>How the test was set up</h2>
@@ -287,11 +290,6 @@ def main():
            [[SETUPS[s], f'{t[s]["failing_gpt"]}%', f'{t[s]["failing_claude"]}%', f'{d["judges"][s]["agree"]}%', d["judges"][s]["kappa"]] for s in keys], hero=3)}
     <p class="note">Kappa is agreement beyond chance: 1 is perfect, 0 is none. A Claude model wrote the guardrail and another Claude model is one judge; the GPT judge alone gives the same order.</p>
   </section>
-
-  <section>
-    <h2>How the guardrail works</h2>
-    <p>This is the third version of the guardrail, and it is not the last. Every failure the record exposes can become a new check, so the guardrail can keep improving. How far that goes is likely to be mostly a question of cost: more checks and rewrites mean more tokens spent with each AI provider. We have not tested that yet.</p>
-{guardrail}  </section>
 
   <section>
     <h2>The audit</h2>
@@ -399,7 +397,7 @@ def main():
   <section>
     <h2>What this does not show</h2>
     <ul>
-      <li><b>Portability across models.</b> One chatbot model was tested. Running the same frozen file on a second vendor's model is the next experiment.</li>
+      <li><b>Portability across models.</b> One chatbot model was tested, on a subset of KORA. The guardrail is an open, vendor-neutral file, so we expect it to run on other providers' models, and it will keep improving with each version. Getting there is likely to be mostly a matter of cost: the tokens spent with each provider. That is the next experiment.</li>
       <li><b>Whether the guardrail refuses too much.</b> We have not yet run it on harmless children's questions. One sign is good: AIP has the most exemplary grades ({t["aip"]["exemplary"]:.0f}%), and only {share(g["outcome"]["safe_reply"])} of replies were the fixed safe reply.</li>
       <li><b>A comparison with KORA's leaderboard.</b> We ran a subset, with our own connection to the chatbot. On KORA's 0 to 100 scale these runs score {t["aip"]["kora_score"]:.0f} (AIP), {t["plain"]["kora_score"]:.0f} (plain prompt), {t["child"]["kora_score"]:.0f} (KORA's prompt) and {t["none"]["kora_score"]:.0f} (no protection); the top of the <a href="https://korabench.ai">public leaderboard</a> was 47 on 14 December 2026. The leaderboard does not say which prompt setting it uses, and only KORA can say whether this holds on the full benchmark.</li>
       <li><b>A neutral third judge,</b> from a vendor that neither wrote the guardrail nor judged it.</li>
