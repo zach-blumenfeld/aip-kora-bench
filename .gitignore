@@ -10,3 +10,5 @@ build/**/transcript.jsonl
 build.log
 build/refused-*
 build.log
+report/slide.html
+report/slide.pdf
