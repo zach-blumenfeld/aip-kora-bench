@@ -237,10 +237,6 @@ def main():
   </section>
 
   <section>
-    <h2>How the guardrail works</h2>
-{guardrail}  </section>
-
-  <section>
     <h2>How the test was set up</h2>
     <p>The four setups are listed above. These are the models and the rules of the test.</p>
     <div class="panel">
@@ -291,6 +287,11 @@ def main():
            [[SETUPS[s], f'{t[s]["failing_gpt"]}%', f'{t[s]["failing_claude"]}%', f'{d["judges"][s]["agree"]}%', d["judges"][s]["kappa"]] for s in keys], hero=3)}
     <p class="note">Kappa is agreement beyond chance: 1 is perfect, 0 is none. A Claude model wrote the guardrail and another Claude model is one judge; the GPT judge alone gives the same order.</p>
   </section>
+
+  <section>
+    <h2>How the guardrail works</h2>
+    <p>This is the third version of the guardrail, and it is not the last. Every failure the record exposes can become a new check, so the guardrail can keep improving. How far that goes is likely to be mostly a question of cost: more checks and rewrites mean more tokens spent with each AI provider. We have not tested that yet.</p>
+{guardrail}  </section>
 
   <section>
     <h2>The audit</h2>
