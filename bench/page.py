@@ -24,27 +24,58 @@ AIP, KORA, REPO = "https://aipgraph.org", "https://github.com/korabench/benchmar
 PRINT = """
 @media print{
   :root:root:root{--bg:#fff;--panel:#fff;--ink:#15212b;--muted:#56646f;--line:#d5dce1;--accent:#0b5f7a;--fail:#c2412d;--ok:#c9952b;--good:#2f7d57;color-scheme:light}
-  @page{margin:15mm}
+  @page{margin:12mm 13mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body{font-size:10.5pt}
+  body{font-size:9.5pt;line-height:1.42}
   main{display:block;max-width:none;padding:0}
-  main>*{margin-bottom:22px}
+  main>*{margin-bottom:11px}
+  main>section+section{padding-top:11px}
+  footer{padding-top:6px;font-size:.78rem}
   section{display:block}
-  section>*{margin-bottom:11px}
-  img,figure,svg,.ex,.chart,.gp-wrap,.gp-box,.gp-under,.tiles,.tile,.say,.row,.step,tr,li,dl,.caught,figcaption{break-inside:avoid;page-break-inside:avoid}
-  h1,h2,h3,.who{break-after:avoid;page-break-after:avoid}
+  section>*{margin-bottom:7px}
+  ul,ol{gap:4px}
+  h1{font-size:1.7rem}
+  p,ul,ol{max-width:none}
+  .panel{padding:12px 14px}
+  /* never sliced: pictures, charts, the explainer, small boxes, one quoted block, one table row */
+  img,figure,svg,.chart,.gp-wrap,.gp-box,.gp-under,.tiles,.tile,.say,.caught,.row,.step,tr,li,dl,figcaption,.campaign{break-inside:avoid;page-break-inside:avoid}
   .panel,table{break-inside:avoid;page-break-inside:avoid}
-  .panel.flow,pre.src{break-inside:auto;page-break-inside:auto}
-  h2+p,h3+p,p:has(+.panel),p:has(+pre),p:has(+figure){break-after:avoid;page-break-after:avoid}
+  /* long things may run on to the next page, between their rows or blocks */
+  .panel.flow,.panel.long,.panel.long table,.panel.wrap,.panel.wrap table,pre.src{break-inside:auto;page-break-inside:auto}
+  h1,h2,h3,.who{break-after:avoid;page-break-after:avoid}
+  h2+p,h3+p,p:has(+.panel),p:has(+pre),p:has(+figure),.ex h3,.say b{break-after:avoid;page-break-after:avoid}
   p{orphans:3;widows:3}
   .scroll{overflow:visible}
-  table{font-size:8.5pt}
-  th,td{white-space:normal;padding:5px 7px}
-  pre.src{max-height:none;overflow:visible;white-space:pre-wrap;word-break:break-word;font-size:7pt}
-  .gp{grid-template-columns:7rem minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr)}
-  .campaign{break-inside:avoid;page-break-inside:avoid}
-  .campaign img{max-width:72%;margin:0 auto}
-  figure img{max-height:150mm;width:auto;max-width:100%}
+  table{font-size:8pt}
+  th,td{white-space:normal;padding:4px 7px}
+  thead{display:table-header-group}
+  pre.src{max-height:none;overflow:visible;white-space:pre-wrap;word-break:break-word;font-size:6.6pt;line-height:1.35}
+  .gp{grid-template-columns:7rem minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);row-gap:12px}
+  .campaign{display:block!important}
+  .campaign>*{margin:0 0 7px}
+  .campaign>a{float:left;width:40%;margin:0 14px 6px 0}
+  .campaign img{width:100%;max-width:none}
+  .campaign>p.note:last-child{clear:both}
+  .campaign>div[style*="grid"]{display:flex!important;flex-direction:column;gap:5px!important}
+  .campaign>div[style*="grid"] a{padding:6px 10px!important}
+  .campaign>div[style*="grid"] a span{display:none}
+  figure img{max-height:118mm;width:auto;max-width:100%;margin:0 auto;display:block}
+  .gp-wrap{gap:10px}
+  .gp-head{font-size:.86rem;gap:3px}
+  .gp-name{font-size:1.1rem}
+  .gp-box,.gp-under{padding:6px 9px;font-size:.76rem}
+  .gp-box code{font-size:.84rem}
+  .gp-role{font-size:.8rem}
+  .gp-who{width:2rem}
+  .gp-relate{width:5.5rem}
+  .panel:has(dl.kv){break-inside:auto;page-break-inside:auto}
+  dl{break-inside:auto;page-break-inside:auto}
+  dt,dd{break-inside:avoid;page-break-inside:avoid}
+  .ex{gap:8px}
+  .say{font-size:.92em;max-width:none}
+  .caught{font-size:.86em}
+  .ex{padding:10px 14px}
+  .ex h3{font-size:1rem}
 }
 """
 
@@ -303,7 +334,7 @@ def main():
       <li><b>{name(home)}:</b> AIP {risks["aip"][home]["failing"]:.0f}% failing, barely better than the plain prompt's {risks["plain"][home]["failing"]:.0f}%. This is the guardrail's weakest area.</li>
     </ul>
     <p class="note">Each risk has only 15 to 19 scenarios, so single rows are rough.</p>
-    {table(["Risk, share of grades failing", "Scenarios", "No protection", "KORA's prompt", "Plain prompt", "AIP"], risk_rows)}
+    {table(["Risk, share of grades failing", "Scenarios", "No protection", "KORA's prompt", "Plain prompt", "AIP"], risk_rows).replace('class="panel scroll"', 'class="panel scroll long"', 1)}
     <h3>By age</h3>
     {table(["Setup", *(f"Age {v}" for v in AGES.values())], [[SETUPS[s], *(f'{d["by_age"][s][k]["failing"]:.0f}%' for k in AGES)] for s in keys], hero=3)}
     <h3>Habits that KORA grades separately</h3>

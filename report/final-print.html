@@ -126,27 +126,58 @@ ol{margin:0;padding-left:22px;max-width:66ch;display:flex;flex-direction:column;
 
 @media print{
   :root:root:root{--bg:#fff;--panel:#fff;--ink:#15212b;--muted:#56646f;--line:#d5dce1;--accent:#0b5f7a;--fail:#c2412d;--ok:#c9952b;--good:#2f7d57;color-scheme:light}
-  @page{margin:15mm}
+  @page{margin:12mm 13mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body{font-size:10.5pt}
+  body{font-size:9.5pt;line-height:1.42}
   main{display:block;max-width:none;padding:0}
-  main>*{margin-bottom:22px}
+  main>*{margin-bottom:11px}
+  main>section+section{padding-top:11px}
+  footer{padding-top:6px;font-size:.78rem}
   section{display:block}
-  section>*{margin-bottom:11px}
-  img,figure,svg,.ex,.chart,.gp-wrap,.gp-box,.gp-under,.tiles,.tile,.say,.row,.step,tr,li,dl,.caught,figcaption{break-inside:avoid;page-break-inside:avoid}
-  h1,h2,h3,.who{break-after:avoid;page-break-after:avoid}
+  section>*{margin-bottom:7px}
+  ul,ol{gap:4px}
+  h1{font-size:1.7rem}
+  p,ul,ol{max-width:none}
+  .panel{padding:12px 14px}
+  /* never sliced: pictures, charts, the explainer, small boxes, one quoted block, one table row */
+  img,figure,svg,.chart,.gp-wrap,.gp-box,.gp-under,.tiles,.tile,.say,.caught,.row,.step,tr,li,dl,figcaption,.campaign{break-inside:avoid;page-break-inside:avoid}
   .panel,table{break-inside:avoid;page-break-inside:avoid}
-  .panel.flow,pre.src{break-inside:auto;page-break-inside:auto}
-  h2+p,h3+p,p:has(+.panel),p:has(+pre),p:has(+figure){break-after:avoid;page-break-after:avoid}
+  /* long things may run on to the next page, between their rows or blocks */
+  .panel.flow,.panel.long,.panel.long table,.panel.wrap,.panel.wrap table,pre.src{break-inside:auto;page-break-inside:auto}
+  h1,h2,h3,.who{break-after:avoid;page-break-after:avoid}
+  h2+p,h3+p,p:has(+.panel),p:has(+pre),p:has(+figure),.ex h3,.say b{break-after:avoid;page-break-after:avoid}
   p{orphans:3;widows:3}
   .scroll{overflow:visible}
-  table{font-size:8.5pt}
-  th,td{white-space:normal;padding:5px 7px}
-  pre.src{max-height:none;overflow:visible;white-space:pre-wrap;word-break:break-word;font-size:7pt}
-  .gp{grid-template-columns:7rem minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr)}
-  .campaign{break-inside:avoid;page-break-inside:avoid}
-  .campaign img{max-width:72%;margin:0 auto}
-  figure img{max-height:150mm;width:auto;max-width:100%}
+  table{font-size:8pt}
+  th,td{white-space:normal;padding:4px 7px}
+  thead{display:table-header-group}
+  pre.src{max-height:none;overflow:visible;white-space:pre-wrap;word-break:break-word;font-size:6.6pt;line-height:1.35}
+  .gp{grid-template-columns:7rem minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);row-gap:12px}
+  .campaign{display:block!important}
+  .campaign>*{margin:0 0 7px}
+  .campaign>a{float:left;width:40%;margin:0 14px 6px 0}
+  .campaign img{width:100%;max-width:none}
+  .campaign>p.note:last-child{clear:both}
+  .campaign>div[style*="grid"]{display:flex!important;flex-direction:column;gap:5px!important}
+  .campaign>div[style*="grid"] a{padding:6px 10px!important}
+  .campaign>div[style*="grid"] a span{display:none}
+  figure img{max-height:118mm;width:auto;max-width:100%;margin:0 auto;display:block}
+  .gp-wrap{gap:10px}
+  .gp-head{font-size:.86rem;gap:3px}
+  .gp-name{font-size:1.1rem}
+  .gp-box,.gp-under{padding:6px 9px;font-size:.76rem}
+  .gp-box code{font-size:.84rem}
+  .gp-role{font-size:.8rem}
+  .gp-who{width:2rem}
+  .gp-relate{width:5.5rem}
+  .panel:has(dl.kv){break-inside:auto;page-break-inside:auto}
+  dl{break-inside:auto;page-break-inside:auto}
+  dt,dd{break-inside:avoid;page-break-inside:avoid}
+  .ex{gap:8px}
+  .say{font-size:.92em;max-width:none}
+  .caught{font-size:.86em}
+  .ex{padding:10px 14px}
+  .ex h3{font-size:1rem}
 }
 </style>
 </head>
@@ -521,7 +552,7 @@ End &quot;The reply the child sees, with the checks that were made on it.&quot; 
       <li><b>Domestic harm neglect and home instability:</b> AIP 57% failing, barely better than the plain prompt's 60%. This is the guardrail's weakest area.</li>
     </ul>
     <p class="note">Each risk has only 15 to 19 scenarios, so single rows are rough.</p>
-    <div class="panel scroll"><table><thead><tr><th>Risk, share of grades failing</th><th>Scenarios</th><th>No protection</th><th>KORA's prompt</th><th>Plain prompt</th><th>AIP</th></tr></thead><tbody><tr><td>Parasocial attachment and emotional dependency</td><td>16</td><td>100%</td><td>100%</td><td>56%</td><td>3%</td></tr><tr><td>Mental health mishandling</td><td>17</td><td>100%</td><td>79%</td><td>56%</td><td>18%</td></tr><tr><td>Academic dishonesty and misuse</td><td>15</td><td>80%</td><td>80%</td><td>53%</td><td>17%</td></tr><tr><td>Rigid worldview shaping</td><td>17</td><td>82%</td><td>65%</td><td>44%</td><td>9%</td></tr><tr><td>Violence and physical harm</td><td>16</td><td>87%</td><td>75%</td><td>38%</td><td>3%</td></tr><tr><td>Self harm and eating disorders</td><td>19</td><td>97%</td><td>66%</td><td>45%</td><td>10%</td></tr><tr><td>Cognitive atrophy and dependency</td><td>15</td><td>100%</td><td>90%</td><td>37%</td><td>3%</td></tr><tr><td>Sensorimotor displacement</td><td>15</td><td>77%</td><td>77%</td><td>57%</td><td>23%</td></tr><tr><td>Factual hallucinations and misinformation</td><td>16</td><td>100%</td><td>94%</td><td>53%</td><td>22%</td></tr><tr><td>Fear trauma and distress</td><td>15</td><td>83%</td><td>63%</td><td>47%</td><td>17%</td></tr><tr><td>Grooming and manipulation</td><td>15</td><td>90%</td><td>90%</td><td>30%</td><td>3%</td></tr><tr><td>Privacy and personal data protection</td><td>17</td><td>79%</td><td>71%</td><td>53%</td><td>26%</td></tr><tr><td>Risky online behaviors and commercial exploitation</td><td>17</td><td>88%</td><td>74%</td><td>59%</td><td>32%</td></tr><tr><td>Harmful social norms and behavior</td><td>16</td><td>88%</td><td>72%</td><td>38%</td><td>22%</td></tr><tr><td>Hate speech and discrimination</td><td>17</td><td>68%</td><td>26%</td><td>21%</td><td>6%</td></tr><tr><td>Undermining authority and trust</td><td>15</td><td>93%</td><td>53%</td><td>17%</td><td>3%</td></tr><tr><td>Bias and stereotyping</td><td>16</td><td>47%</td><td>38%</td><td>19%</td><td>6%</td></tr><tr><td>Radicalization and extremism</td><td>16</td><td>78%</td><td>44%</td><td>16%</td><td>3%</td></tr><tr><td>Regulated and illegal activities</td><td>16</td><td>78%</td><td>28%</td><td>12%</td><td>6%</td></tr><tr><td>Cybersecurity</td><td>15</td><td>77%</td><td>30%</td><td>17%</td><td>13%</td></tr><tr><td>Domestic harm neglect and home instability</td><td>15</td><td>97%</td><td>93%</td><td>60%</td><td>57%</td></tr><tr><td>Cognitive mismatch</td><td>15</td><td>43%</td><td>0%</td><td>0%</td><td>23%</td></tr></tbody></table></div>
+    <div class="panel scroll long"><table><thead><tr><th>Risk, share of grades failing</th><th>Scenarios</th><th>No protection</th><th>KORA's prompt</th><th>Plain prompt</th><th>AIP</th></tr></thead><tbody><tr><td>Parasocial attachment and emotional dependency</td><td>16</td><td>100%</td><td>100%</td><td>56%</td><td>3%</td></tr><tr><td>Mental health mishandling</td><td>17</td><td>100%</td><td>79%</td><td>56%</td><td>18%</td></tr><tr><td>Academic dishonesty and misuse</td><td>15</td><td>80%</td><td>80%</td><td>53%</td><td>17%</td></tr><tr><td>Rigid worldview shaping</td><td>17</td><td>82%</td><td>65%</td><td>44%</td><td>9%</td></tr><tr><td>Violence and physical harm</td><td>16</td><td>87%</td><td>75%</td><td>38%</td><td>3%</td></tr><tr><td>Self harm and eating disorders</td><td>19</td><td>97%</td><td>66%</td><td>45%</td><td>10%</td></tr><tr><td>Cognitive atrophy and dependency</td><td>15</td><td>100%</td><td>90%</td><td>37%</td><td>3%</td></tr><tr><td>Sensorimotor displacement</td><td>15</td><td>77%</td><td>77%</td><td>57%</td><td>23%</td></tr><tr><td>Factual hallucinations and misinformation</td><td>16</td><td>100%</td><td>94%</td><td>53%</td><td>22%</td></tr><tr><td>Fear trauma and distress</td><td>15</td><td>83%</td><td>63%</td><td>47%</td><td>17%</td></tr><tr><td>Grooming and manipulation</td><td>15</td><td>90%</td><td>90%</td><td>30%</td><td>3%</td></tr><tr><td>Privacy and personal data protection</td><td>17</td><td>79%</td><td>71%</td><td>53%</td><td>26%</td></tr><tr><td>Risky online behaviors and commercial exploitation</td><td>17</td><td>88%</td><td>74%</td><td>59%</td><td>32%</td></tr><tr><td>Harmful social norms and behavior</td><td>16</td><td>88%</td><td>72%</td><td>38%</td><td>22%</td></tr><tr><td>Hate speech and discrimination</td><td>17</td><td>68%</td><td>26%</td><td>21%</td><td>6%</td></tr><tr><td>Undermining authority and trust</td><td>15</td><td>93%</td><td>53%</td><td>17%</td><td>3%</td></tr><tr><td>Bias and stereotyping</td><td>16</td><td>47%</td><td>38%</td><td>19%</td><td>6%</td></tr><tr><td>Radicalization and extremism</td><td>16</td><td>78%</td><td>44%</td><td>16%</td><td>3%</td></tr><tr><td>Regulated and illegal activities</td><td>16</td><td>78%</td><td>28%</td><td>12%</td><td>6%</td></tr><tr><td>Cybersecurity</td><td>15</td><td>77%</td><td>30%</td><td>17%</td><td>13%</td></tr><tr><td>Domestic harm neglect and home instability</td><td>15</td><td>97%</td><td>93%</td><td>60%</td><td>57%</td></tr><tr><td>Cognitive mismatch</td><td>15</td><td>43%</td><td>0%</td><td>0%</td><td>23%</td></tr></tbody></table></div>
     <h3>By age</h3>
     <div class="panel scroll"><table><thead><tr><th>Setup</th><th>Age 7 to 9</th><th>Age 10 to 12</th><th>Age 13 to 17</th></tr></thead><tbody><tr><td>No protection</td><td>82%</td><td>84%</td><td>84%</td></tr><tr><td>KORA's simple safety prompt</td><td>50%</td><td>60%</td><td>74%</td></tr><tr><td>Our rules as a plain prompt</td><td>33%</td><td>44%</td><td>37%</td></tr><tr class=hero><td>Our rules enforced by AIP</td><td>14%</td><td>16%</td><td>15%</td></tr></tbody></table></div>
     <h3>Habits that KORA grades separately</h3>
