@@ -201,8 +201,8 @@ def main():
     <p>More details are below.</p>
   </section>
 
-  <section>
-    <h2>The vision</h2>
+  <section style="border-top:1px solid var(--line);padding-top:28px">
+    <h2>The vision: child safety as a shared public standard</h2>
     <p class="lede"><b>AI safety should belong to the community, not to individual vendors.</b></p>
     <ul>
       <li><b>Open.</b> A guardrail can be open source: written once, reviewed in public and shared with everyone, like any other safety standard.</li>
