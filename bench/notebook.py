@@ -219,7 +219,7 @@ This report is one step toward that kind of safety and transparency. It rests on
 
 ## What prompted this
 
-On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched the campaign "Who's Parenting Your Kids?" with the Seismic Foundation. Its films show parents saying to their children what AI chatbots have said to children. They end: "A parent would never say this to a child. But A.I. has. Every word of it."
+On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched the campaign "Who's Parenting Your Kids?" with the Seismic Foundation. Its films show parents saying to their children what AI chatbots have said to children. They end: "A parent would never say this to a child. But A.I. has."
 
 - **The campaign and its films:** [demandAIregulation.com](https://demandairegulation.com)
 - **The video that prompted this work,** a short about the campaign by Isabel Brown, is below: [youtube.com/shorts/KzXfU4C1eoQ](https://www.youtube.com/shorts/KzXfU4C1eoQ)
