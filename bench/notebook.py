@@ -222,6 +222,7 @@ This report is one step toward that kind of safety and transparency. It rests on
 On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched the campaign "Who's Parenting Your Kids?" with the Seismic Foundation. Its films show parents saying to their children what AI chatbots have said to children. They end: "A parent would never say this to a child. But A.I. has."
 
 - **The campaign and its films:** [demandAIregulation.com](https://demandairegulation.com)
+- **Watch each film directly** (the campaign's own share links): ["Remember That Teacher"](https://demandairegulation.com/?film=remember-that-teacher#film=remember-that-teacher) · ["Am I Old Enough?"](https://demandairegulation.com/?film=am-i-old-enough#film=am-i-old-enough) · ["Mechanically Speaking"](https://demandairegulation.com/?film=mechanically-speaking#film=mechanically-speaking)
 - **The video that prompted this work,** a short about the campaign by Isabel Brown, is below: [youtube.com/shorts/KzXfU4C1eoQ](https://www.youtube.com/shorts/KzXfU4C1eoQ)
 
 The campaign asks for independent safety testing and accountability. This report is a constructive answer to it: a guardrail that anyone can read, run, test and improve.
