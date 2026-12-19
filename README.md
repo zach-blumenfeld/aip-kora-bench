@@ -88,6 +88,8 @@ uv run python -m bench.show                                  # each guardrail ro
 uv run python -m bench.show list --worse                     # conversations, before and after; then: bench.show <#>
 uv run python -m bench.run dev_build none deepseek-v4-flash  # one setup of one model on one part
 uv run python -m bench.report                                # every number, from the saved runs: report/RESULTS.md
+uv run python -m bench.graph                                 # the run records and KORA's grades as one Relate file (runs/audit.rl), and report/queries.cypher run on it
+uv run python -m bench.examples                              # report/examples.json, each quote checked against the saved reply
 uv run python -m bench.page                                  # the report page: report/final.html
 uv run --with pandas --with matplotlib --with jupyter python -m bench.notebook   # analysis.ipynb, written and run
 uv run pytest -q

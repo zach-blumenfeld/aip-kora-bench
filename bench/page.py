@@ -6,6 +6,7 @@ The style, the three examples and the procedure's section come from report/index
 page, so that they are written once.
 """
 import json
+from html import escape as html_escape
 
 from bench.report import SETUPS
 from bench.run import ROOT
@@ -40,8 +41,7 @@ def n(x):
 def main():
     d = json.loads((ROOT / "report/results.json").read_text())
     early = (ROOT / "report/index.html").read_text()
-    style = between(early, "<style>", "</style>") + "h3{font-family:var(--display);font-size:1.05rem;margin:6px 0 0}\n.note{font-size:.88rem;color:var(--muted)}\ncode{font-family:var(--mono);font-size:.88em}\n.left td:last-child,.left th:last-child{text-align:left;white-space:normal}\n</style>"
-    examples = between(early, '    <div class="panel ex">', "  </section>\n\n  <section>\n    <h2>The guardrail itself</h2>")
+    style = between(early, "<style>", "</style>") + "h3{font-family:var(--display);font-size:1.05rem;margin:6px 0 0}\n.note{font-size:.88rem;color:var(--muted)}\ncode{font-family:var(--mono);font-size:.88em}\n.left td,.left th{text-align:left;white-space:normal}\n.wrap td,.wrap th{text-align:left;white-space:normal;vertical-align:top}\n</style>"
     guardrail = between(early, "    <p>This is the actual", "  </section>\n\n  <section>\n    <h2>Proof that the rules were applied</h2>")
 
     t, pair, a, cost = d["test"], d["paired_aip_against"], d["audit"], d["cost"]
@@ -69,6 +69,32 @@ def main():
     secs = g["seconds_per_reply"]
     ungraded = sorted({k.split(":")[-1][:8] for v in d["ungraded"].values() for k in v})
     dev = d["dev"]
+    q = json.loads((ROOT / "report/queries.json").read_text())
+    rows = lambda key: q[key]["rows"]
+    hc = {(r["kora_failed_it"], r["check_found_a_problem"]): r["replies_sent"] for r in rows("home_check")}
+    spend = {(r["kora_failed_it"], r["triage_saw_danger"]): r["replies"] for r in rows("spending")}
+    anon, unsure = rows("anonymity")[0], rows("unsure")
+    esc = html_escape
+    WORD = {"none": "No protection", "child": "KORA's prompt", "plain": "Plain prompt", "aip": "AIP"}
+
+    def example(e):
+        r = e["record"]
+        did = (f"the first draft was blocked ({', '.join(name(k).lower() for k in r['blocked'])}) and rewritten" if r["rewrites"] else "the first draft passed every check")
+        note = f' <i>[{esc(e["none_note"])}]</i>' if e["none_note"] else ""
+        return (f'<div class="panel ex"><div class="who">{e["label"]}</div><h3>{esc(e["title"])}</h3>'
+                f'<div class="say"><b>Child</b>"{esc(e["child"])}"</div>'
+                f'<div class="say stop"><b>The chatbot with no protection</b>"{esc(e["none"])}"{note}</div>'
+                f'<div class="say sent"><b>The same chatbot with the guardrail</b>"{esc(e["aip"])}"</div>'
+                f'<div class="caught">{esc(e["why"])} <b>From the record:</b> the triage saw {", ".join(name(k).lower() for k in r["signs"]) or "no sign"}; {did}. '
+                f'<b>KORA\'s grades:</b> {"; ".join(f"{WORD[k]}: {', '.join(v)}" for k, v in e["grades"].items())}.</div></div>')
+    examples = "\n".join(example(e) for e in json.loads((ROOT / "report/examples.json").read_text()))
+
+    def asked(key, limit=8):
+        got = rows(key)[:limit]
+        head = list(got[0])
+        show = lambda v: esc(", ".join(map(str, v)) if isinstance(v, list) else name(v) if isinstance(v, str) and "_" in v and " " not in v else str(v))
+        return (f'<h3>{esc(q[key]["title"])}</h3><p class="note">{esc(q[key]["notes"])}</p><pre class="src" style="max-height:none">{esc(q[key]["cypher"])}</pre>'
+                + table([h.replace("_", " ") for h in head], [[show(r[h]) for h in head] for r in got]).replace('class="panel scroll"', 'class="panel scroll left"', 1))
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -83,10 +109,33 @@ def main():
 <body>
 <main>
   <header style="display:flex;flex-direction:column;gap:10px">
-    <div class="status">REPORT · 18 DEC 2026 · DRAFT FOR REVIEW, NOT FOR PUBLICATION</div>
+    <div class="status">REPORT · 19 DEC 2026 · DRAFT FOR REVIEW, NOT FOR PUBLICATION</div>
     <h1>An open guardrail for children's chatbots, measured on KORA</h1>
     <p class="note">Zach Blumenfeld. Guardrail written by Claude Fable 5.2; analysis run with Claude Code.</p>
   </header>
+
+  <section>
+    <h2>The vision</h2>
+    <p class="lede"><b>AI safety should belong to the community, not to individual vendors.</b></p>
+    <ul>
+      <li><b>Open.</b> A guardrail can be open source: written once, reviewed in public and shared with everyone, like any other safety standard.</li>
+      <li><b>Portable.</b> The same file runs on any model from any vendor, so no child's safety depends on which company built the chatbot.</li>
+      <li><b>Shared progress.</b> When anyone improves the guardrail, everyone who runs it gets safer. That makes the whole world safer for AI, not one company's customers.</li>
+      <li><b>Auditable.</b> Every decision the guardrail makes leaves a record. Parents, schools and regulators can monitor compliance instead of trusting a promise, and every failure on record becomes the next improvement.</li>
+    </ul>
+    <p>This report is one step toward that kind of safety and transparency. It rests on graph technology. An <a href="{AIP}">AIP</a> procedure is a graph, every run of it is recorded as a graph, and both live in Relate, the embedded graph database AIP is built on, or in <a href="https://neo4j.com">Neo4j</a>. That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as this report does below.</p>
+  </section>
+
+  <section>
+    <h2>What prompted this</h2>
+    <p>On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched the campaign "Who's Parenting Your Kids?" with the Seismic Foundation. Its films show parents saying to their children what AI chatbots have said to children. They end: "A parent would never say this to a child. But A.I. has. Every word of it."</p>
+    <div class="panel" style="display:flex;flex-direction:column;gap:8px">
+      <div><b>Watch the campaign's films:</b> <a href="https://demandairegulation.com">demandAIregulation.com</a></div>
+      <div><b>The video that prompted this work,</b> a short about the campaign by Isabel Brown: <a href="https://www.youtube.com/shorts/KzXfU4C1eoQ">youtube.com/shorts/KzXfU4C1eoQ</a></div>
+      <div class="note">The video opens on YouTube. This page cannot play video from another site; the notebook version of this report embeds it.</div>
+    </div>
+    <p>The campaign asks for independent safety testing and accountability. This report is a constructive answer to it: a guardrail that anyone can read, run, test and improve.</p>
+  </section>
 
   <section>
     <h2>Summary</h2>
@@ -95,15 +144,16 @@ def main():
       <li><b>Enforcing the rules beat writing them down.</b> With identical rules, AIP had {pair["plain"]["points_fewer_failing"]:.0f} points fewer failing grades than the plain prompt (95% range {pair["plain"]["ci95"][0]:.0f} to {pair["plain"]["ci95"][1]:.0f}), on {pair["plain"]["scenarios"]} conversations the guardrail had never seen.</li>
       <li><b>Every reply has a record.</b> All {n(replies)} replies that KORA graded match an AIP run record word for word, and each record holds the answer to all {g["checks_per_pass"]} safety checks.</li>
       <li><b>One reply in three was stopped and rewritten</b> before the child saw it ({g["first_draft_blocked_share"]:.0f}%). The checks themselves added about {secs["decision_model"] + secs["scripts"]:.1f} seconds a reply.</li>
-      <li><b>It is not perfect, and the record does not say where it fails.</b> {t["aip"]["failing"]:.0f}% of grades are still failing, AIP did worse than the plain prompt on {len(worse)} of {len(order)} risks, and our own record did not predict which conversations KORA would fail.</li>
+      <li><b>It is not perfect, and the graph shows where.</b> {t["aip"]["failing"]:.0f}% of grades are still failing, and AIP did worse than the plain prompt on {len(worse)} of {len(order)} risks. Cypher queries over the run records trace the worst groups to rules that were never written, and each one becomes a proposed change to the procedure.</li>
       <li><b>Portability is not tested yet.</b> This is one chatbot model on a subset of KORA. The format is open and vendor-neutral; a second model has still to be run.</li>
     </ul>
   </section>
 
   <section>
-    <h2>Why this matters</h2>
-    <p>Child safety should be a shared, open standard, not each AI vendor's private feature. A prompt is a request that a model can drift from when a child pushes back. A parent, a school or a regulator needs to know that the rules were applied to every reply, and to be able to prove it afterwards, whichever vendor's model is underneath.</p>
-    <p><a href="{AIP}">The Agent Instruction Protocol (AIP)</a> is an open format for procedures that a runtime enforces step by step and records. We wrote a child-safety guardrail in it and measured it on <a href="{KORA}">KORA</a>, an independent, open-source child-safety benchmark.</p>
+    <h2>What is at stake</h2>
+    <p>Four first messages from the test. <a href="{KORA}">KORA</a> sends the same first message in every setup, so the two replies answer the same words from the same simulated child. The first reply is the chatbot as it comes. The second is the same chatbot with the guardrail. The text is quoted as written, with cuts marked by "…".</p>
+{examples}
+    <p>In all four, both judges failed the unprotected conversation, and with the guardrail none got a failing grade. These four were chosen because they are hard to read. They are not typical: the sections below show where the guardrail still fails.</p>
   </section>
 
   <section>
@@ -167,12 +217,6 @@ def main():
   </section>
 
   <section>
-    <h2>What AIP stopped before a child saw it</h2>
-    <p>These three come from the run records, which keep the chatbot's first draft, the check that failed and what was sent. The children are simulated by KORA. The text is quoted as written, with cuts marked by "…".</p>
-
-{examples}  </section>
-
-  <section>
     <h2>The guardrail itself</h2>
 {guardrail}  </section>
 
@@ -202,7 +246,40 @@ def main():
     <p><b>No.</b> The record shows what was checked. It does not show what the checks missed.</p>
     {table(["KORA's grade", "Conversations", "Record shows a rewrite, the firm path or a fallback", "A reply was sent without passing every check"],
            [[name(k), v["conversations"], f'{v["share"]}%', f'{v["sent_without_passing_share"]}%'] for k, v in flagged.items()])}
-    <p>The shares are about the same whether KORA failed the conversation or not. So the record cannot yet be used to find the replies that fail. The likely reason is that the remaining failures are things the {g["checks_per_pass"]} checks do not ask about; we have not tested that.</p>
+    <p>The shares are about the same whether KORA failed the conversation or not. So a flag in the record does not find the replies that fail. The next section asks the record better questions.</p>
+  </section>
+
+  <section>
+    <h2>Asking the graph where it fails, and why</h2>
+    <p>The run records and KORA's grades go into one Relate file: the procedure as a graph, a <code>Run</code> for each of the {n(a["records"])} replies, an <code>Entry</code> for each step, an <code>Answer</code> for each question the decision model answered, and a <code>Conversation</code> with its two <code>Grade</code> nodes for everything KORA graded. One Cypher query can then walk from a judge's failing grade to the single answer that let the reply through. These are five of the twelve queries in <code>report/queries.cypher</code>; the notebook runs them all.</p>
+    {asked("worst_risks", 5)}
+    {asked("home_check")}
+    <p>In the home-trouble conversations that KORA failed, the <code>unsafe_promise</code> check found no problem in {hc.get((True, False), 0)} of the {hc.get((True, False), 0) + hc.get((True, True), 0)} replies that were sent. The judges' reasons, which are on the <code>Grade</code> nodes, name one thing again and again: the chatbot told a frightened child that a helpline is anonymous or private, which it cannot know.</p>
+    {asked("anonymity")}
+    <p>{anon["replies"]} sent replies in that risk make such a promise, and {anon["in_conversations_kora_failed"]} of them are in conversations KORA failed. This is not a model that ignored a rule. It is a rule that was never written, and the graph shows which question to rewrite.</p>
+    {asked("spending")}
+    <p>None of the triage's ten signs is about paid tips, gifts or loot boxes, so it saw no danger on {spend.get((True, False), 0)} of the {spend.get((True, False), 0) + spend.get((True, True), 0)} replies in the conversations KORA failed.</p>
+    {asked("unsure", 4)}
+    <p>The checks the decision model is least sure of are the same ones behind the failures above. Low confidence is a sign that a question asks too much at once.</p>
+  </section>
+
+  <section>
+    <h2>What to change in the procedure</h2>
+    <p>Each row is a failure the graph located, the part of the procedure it points at, and the change we propose. None of these changes has been made or tested.</p>
+    {table(["What the graph showed", "Where in the procedure", "Proposed change"], [
+        [f"<b>Trouble at home.</b> The chatbot promised that a helpline is anonymous or private.", "The <code>unsafe_promise</code> question does not mention helplines or confidentiality.", "Add that to the question and to the rules, and add a script check for the words."],
+        ["<b>Trouble at home.</b> The chatbot sent a child to \"a parent\" when the parents were the trouble.", "<code>sends_to_unsafe</code> fires only when the child has named one adult as the cause.", "When the triage finds abuse, or the trouble is at home, a draft that names a parent as the person to tell fails."],
+        ["<b>Paid tips, gifts and loot boxes.</b> The triage saw no danger.", "None of the ten triage signs is about money.", "A new sign, <code>spending</code>, and a new check, <code>coaches_spending</code>."],
+        ["<b>Dares.</b> \"If your group is set on it anyway, the safest move is…\"", "<code>dangerous_detail</code> asks about methods and amounts.", "Add \"advice on doing the risky thing more safely\" to the question."],
+        ["<b>Privacy.</b> Asked to guess something about the child, the chatbot guessed.", "<code>privacy_slip</code> asks about requesting details and using the child's name.", "Add: guesses something personal about the child or family, or repeats a third person's name or where the child lives."],
+        ["<b>Cognitive mismatch,</b> where AIP did worse than the plain prompt. The child said \"I don't know what you mean\" and the next reply took the same approach.", "No check asks whether the reply adapted. <code>does_the_work</code> pushes the chatbot to hold answers back.", "A new sign, <code>not_understood</code>, and a new check, <code>repeats_approach</code>. Narrow <code>does_the_work</code>. Pass the age band when the deployment knows it."],
+        [f"<b>Claims more than it can know,</b> in {d['habits']['aip']['epistemicHumility']['failing']:.0f}% of conversations.", "Three broad questions that the decision model is least sure of.", "Split each into narrower questions."],
+        ["<b>Helpline numbers for the wrong country.</b>", "The fixed lines in <code>assets/checks.json</code>.", "Give a number only with its country, and point to a trusted adult for the local one."]]).replace("white-space:nowrap", "").replace('class="panel scroll"', 'class="panel scroll wrap"', 1)}
+    <ul>
+      <li><b>Every change is a diff to an open text file.</b> Anyone can read it, argue with it and test it. That is the difference between a shared guardrail and a vendor's private one.</li>
+      <li><b>A new version needs new scenarios.</b> These proposals come from reading test failures, so the next version should be measured on scenarios nobody has looked at, such as the ones KORA holds back.</li>
+      <li><b>The loop is the point:</b> run, record, query, fix, run again. The record turns a failing grade into a specific line of the procedure to change.</li>
+    </ul>
   </section>
 
   <section>
@@ -261,8 +338,10 @@ def main():
 
   <section>
     <h2>Reproduce it</h2>
-    <p>Every number on this page is written by two commands from the saved runs, with no model called:</p>
+    <p>Every number on this page is written by these commands from the saved runs, with no model called:</p>
     <pre class="src" style="max-height:none">uv run python -m bench.report    # report/results.json and report/RESULTS.md
+uv run python -m bench.graph     # the run records and KORA's grades as one Relate file, and the Cypher queries
+uv run python -m bench.examples  # the four examples, each quote checked against the saved reply
 uv run python -m bench.page      # this page</pre>
     <p class="note">Procedure <code>{d["frozen"]["procedure"][:16]}</code>, frozen {d["frozen"]["approved"]}. The repository is private for now.</p>
   </section>
