@@ -112,7 +112,7 @@ def main():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open Graph Guardrails Make AI Safer for Children: 82% Fewer Safety Failures on the KORA Benchmark</title>
+<title>Can Graph Guardrails Make AI Safe for Children? 82% Fewer Failures on KORA Benchmark</title>
 <meta name="claude:search" content="A report on a child-safety guardrail written in the Agent Instruction Protocol (AIP) and measured on the KORA benchmark with four chatbot setups. It has stacked grade bars, tables by risk, age, judge and cost, three examples of blocked replies, the procedure's source, an audit of the run records and the limits. A reader scrolls it top to bottom; nothing is interactive.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 {style}
@@ -121,7 +121,7 @@ def main():
 <main>
   <header style="display:flex;flex-direction:column;gap:10px">
     <div class="status">REPORT · 19 DEC 2026 · DRAFT FOR REVIEW, NOT FOR PUBLICATION</div>
-    <h1>Open Graph Guardrails Make AI Safer for Children: {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}% Fewer Safety Failures on the KORA Benchmark</h1>
+    <h1>Can Graph Guardrails Make AI Safe for Children? {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}% Fewer Failures on KORA Benchmark</h1>
     <p class="lede">A step toward child safety as a shared public standard, not each AI vendor's private feature. Built with <a href="{AIP}">AIP</a> on Neo4j Relate, the guardrail runs on any model, checks every reply before a child sees it, and leaves an audit record anyone can query.</p>
     <p class="note">Zach Blumenfeld. Guardrail written by Claude Fable 5.2; analysis run with Claude Code.</p>
   </header>
