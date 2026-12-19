@@ -179,7 +179,7 @@ def main():
         <b class="gp-name">Agent Instruction Protocol</b>
         <span class="gp-lede">The open standard for dependable, governed agent workflows.</span>
         <span>AIP compiles agent instructions into a graph so it follows a procedure you can inspect, audit and repeat: portable to any agent like a skill, but enforceable like code in the harness.</span>
-        <span><b>How AIP works.</b> Programming, rethought for agents: write → compile → run. But unlike for a processor, not every step is a deterministic instruction, and some need judgment. We call this <b>Graph Programming</b>.</span>
+        <span><b>How AIP works.</b> Programming, rethought for agents: write → compile → run. But unlike a computer program, not every step is a deterministic instruction, and some need judgment. We call this <b>Graph Programming</b>.</span>
       </div>
     <div class="gp">
       <div class="gp-role"><svg class="gp-who" viewBox="0 0 62 54" aria-hidden="true"><rect x="13" y="9" width="36" height="36" rx="5"/><rect x="23" y="19" width="16" height="16" rx="2"/><path d="M22 9V2M31 9V2M40 9V2M22 52v-7M31 52v-7M40 52v-7M13 18H6M13 27H6M13 36H6M56 18h-7M56 27h-7M56 36h-7"/></svg><b>How a computer runs a program</b></div>
@@ -188,7 +188,7 @@ def main():
       <div class="gp-box"><small>2. Compile</small><code>Machine code</code><span>A compiler checks it and translates it into exact instructions.</span></div>
       <i class="gp-to" aria-hidden="true"></i>
       <div class="gp-box"><small>3. Run</small><code>A pointer</code><span>Runs one instruction, moves to the next, stops safely if something fails.</span></div>
-      <div class="gp-role agent"><svg class="gp-who" viewBox="0 0 62 54" aria-hidden="true"><rect x="10" y="17" width="42" height="33" rx="9"/><path d="M31 17V9M22 42h18M2 28v10M60 28v10"/><circle cx="31" cy="6" r="3.5"/><circle cx="23" cy="31" r="1.5"/><circle cx="39" cy="31" r="1.5"/></svg><b>How an agent runs a program: Graph Programming with AIP</b></div>
+      <div class="gp-role agent"><svg class="gp-who" viewBox="0 0 62 54" aria-hidden="true"><rect x="10" y="17" width="42" height="33" rx="9"/><path d="M31 17V9M22 42h18M2 28v10M60 28v10"/><circle cx="31" cy="6" r="3.5"/><circle cx="23" cy="31" r="1.5"/><circle cx="39" cy="31" r="1.5"/></svg><b>How an agent runs an AIP program: Via Graph Programming</b></div>
       <div class="gp-box good"><small>1. Write</small><code>Procedure</code><span>A person or an agent writes it in the AIP language.</span></div>
       <i class="gp-to" aria-hidden="true"></i>
       <div class="gp-box good"><small>2. Compile</small><code>Graph</code><span>Checked, then compiled into a map of steps with control and data flows.</span></div>
