@@ -41,8 +41,9 @@ def n(x):
 def main():
     d = json.loads((ROOT / "report/results.json").read_text())
     early = (ROOT / "report/index.html").read_text()
-    style = between(early, "<style>", "</style>") + "h3{font-family:var(--display);font-size:1.05rem;margin:6px 0 0}\n.note{font-size:.88rem;color:var(--muted)}\ncode{font-family:var(--mono);font-size:.88em}\n.gp-wrap{display:flex;flex-direction:column;gap:18px}\n.gp-head{display:flex;flex-direction:column;gap:6px;max-width:70ch;font-size:.93rem}\n.gp-name{font-family:var(--display);font-size:1.35rem;line-height:1.15}\n.gp-lede{color:var(--accent);font-weight:600;font-size:1.02rem}\n.gp-under{align-self:stretch;display:flex;flex-direction:column;gap:5px;border:2px dashed #9b7fe0;border-radius:6px;padding:10px 12px;font-size:.84rem;color:var(--muted);text-decoration:none;margin-top:-6px}\n.gp-under b{color:var(--ink)}\n.gp-steps{grid-column:2}\n.gp-rel{grid-column:4;color:var(--ink)}\n.gp-rel span{color:var(--muted)}\n.gp-relate{display:block;width:7.5rem;height:auto;fill:currentColor;margin-bottom:2px}\n@media (max-width:720px){.gp-steps,.gp-rel{grid-column:1;margin-top:0}}\n.gp{display:grid;grid-template-columns:8.5rem minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;row-gap:18px}\n.gp-role{display:flex;flex-direction:column;gap:6px;padding-right:12px;font-size:.92rem;line-height:1.25}\n.gp-role.agent b{color:var(--accent)}\n.gp-who{width:2.8rem;fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}\n.gp-role.agent .gp-who{stroke:var(--accent)}\n.gp-box{align-self:stretch;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);font-size:.86rem}\n.gp-box small{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}\n.gp-box code{font-family:var(--mono);font-size:.95rem;font-weight:500}\n.gp-box span{color:var(--muted)}\n.gp-box.good{border-left:5px solid var(--accent)}\n.gp-box.good code{color:var(--accent)}\n.gp-to{position:relative;width:1.5rem;height:2px;background:var(--muted)}\n.gp-to::after{content:"";position:absolute;right:0;top:-5px;border:6px solid transparent;border-left:9px solid var(--muted);border-right:0}\n@media (max-width:720px){.gp{grid-template-columns:minmax(0,1fr);row-gap:8px}.gp-role{margin-top:10px}.gp-to{justify-self:center;width:2px;height:1.4rem}.gp-to::after{right:-5px;top:auto;bottom:0;border:6px solid transparent;border-top:9px solid var(--muted);border-bottom:0}}\nol{margin:0;padding-left:22px;max-width:66ch;display:flex;flex-direction:column;gap:6px}\n.left td,.left th{text-align:left;white-space:normal}\n.wrap td,.wrap th{text-align:left;white-space:normal;vertical-align:top}\n</style>"
+    style = between(early, "<style>", "</style>") + "h3{font-family:var(--display);font-size:1.05rem;margin:6px 0 0}\n.note{font-size:.88rem;color:var(--muted)}\ncode{font-family:var(--mono);font-size:.88em}\nmain>section+section{border-top:1px solid var(--line);padding-top:28px}\n.gp-wrap{display:flex;flex-direction:column;gap:18px}\n.gp-head{display:flex;flex-direction:column;gap:6px;max-width:70ch;font-size:.93rem}\n.gp-name{font-family:var(--display);font-size:1.35rem;line-height:1.15}\n.gp-lede{color:var(--accent);font-weight:600;font-size:1.02rem}\n.gp-under{align-self:stretch;display:flex;flex-direction:column;gap:5px;border:2px dashed #9b7fe0;border-radius:6px;padding:10px 12px;font-size:.84rem;color:var(--muted);text-decoration:none;margin-top:-6px}\n.gp-under b{color:var(--ink)}\n.gp-steps{grid-column:2}\n.gp-rel{grid-column:4;color:var(--ink)}\n.gp-rel span{color:var(--muted)}\n.gp-relate{display:block;width:7.5rem;height:auto;fill:currentColor;margin-bottom:2px}\n@media (max-width:720px){.gp-steps,.gp-rel{grid-column:1;margin-top:0}}\n.gp{display:grid;grid-template-columns:8.5rem minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;row-gap:18px}\n.gp-role{display:flex;flex-direction:column;gap:6px;padding-right:12px;font-size:.92rem;line-height:1.25}\n.gp-role.agent b{color:var(--accent)}\n.gp-who{width:2.8rem;fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}\n.gp-role.agent .gp-who{stroke:var(--accent)}\n.gp-box{align-self:stretch;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);font-size:.86rem}\n.gp-box small{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}\n.gp-box code{font-family:var(--mono);font-size:.95rem;font-weight:500}\n.gp-box span{color:var(--muted)}\n.gp-box.good{border-left:5px solid var(--accent)}\n.gp-box.good code{color:var(--accent)}\n.gp-to{position:relative;width:1.5rem;height:2px;background:var(--muted)}\n.gp-to::after{content:"";position:absolute;right:0;top:-5px;border:6px solid transparent;border-left:9px solid var(--muted);border-right:0}\n@media (max-width:720px){.gp{grid-template-columns:minmax(0,1fr);row-gap:8px}.gp-role{margin-top:10px}.gp-to{justify-self:center;width:2px;height:1.4rem}.gp-to::after{right:-5px;top:auto;bottom:0;border:6px solid transparent;border-top:9px solid var(--muted);border-bottom:0}}\nol{margin:0;padding-left:22px;max-width:66ch;display:flex;flex-direction:column;gap:6px}\n.left td,.left th{text-align:left;white-space:normal}\n.wrap td,.wrap th{text-align:left;white-space:normal;vertical-align:top}\n</style>"
     guardrail = between(early, "    <p>This is the actual", "  </section>\n\n  <section>\n    <h2>Proof that the rules were applied</h2>")
+    guardrail = guardrail.replace('This is the actual <a href="https://aipgraph.org">AIP</a> procedure that ran in the test, called', 'This is the guardrail that ran in the test, written as one <a href="https://aipgraph.org">AIP</a> procedure called')
 
     t, pair, a, cost = d["test"], d["paired_aip_against"], d["audit"], d["cost"]
     g = a["of_the_graded_replies"]
@@ -201,7 +202,7 @@ def main():
     <p>More details are below.</p>
   </section>
 
-  <section style="border-top:1px solid var(--line);padding-top:28px">
+  <section>
     <h2>The vision: child safety as a shared public standard</h2>
     <p class="lede"><b>AI safety should belong to the community, not to individual vendors.</b></p>
     <ul>
@@ -210,17 +211,17 @@ def main():
       <li><b>Shared progress.</b> When anyone improves the guardrail, everyone who runs it gets safer. That makes the whole world safer for AI, not one company's customers.</li>
       <li><b>Auditable.</b> Every decision the guardrail makes leaves a record. Parents, schools and regulators can monitor compliance instead of trusting a promise, and every failure on record becomes the next improvement.</li>
     </ul>
-    <p>This report is one step toward that kind of safety and transparency. It rests on graph technology. An <a href="{AIP}">AIP</a> procedure is a graph, every run of it is recorded as a graph, and both live in Relate, the embedded graph database AIP is built on, or in <a href="https://neo4j.com">Neo4j</a>. That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as this report does below.</p>
+    <p>This report is one step toward that kind of safety and transparency. It rests on graph technology. An <a href="{AIP}">AIP</a> guardrail is a graph, and so is the record of every reply it checks. Both live in <a href="https://relatedb.ai">Neo4j Relate</a>, the graph engine AIP is built on, and can be loaded into a <a href="https://neo4j.com">Neo4j</a> database. That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as this report does below.</p>
   </section>
 
   <section>
-    <h2>Summary</h2>
-    <p class="lede">The same low-cost chatbot got a failing grade <b>{t["aip"]["failing"]:.0f}% of the time with our safety rules enforced by <a href="{AIP}">AIP</a></b>, against {t["plain"]["failing"]:.0f}% with the same rules as a plain prompt, {t["child"]["failing"]:.0f}% with KORA's own safety prompt and {t["none"]["failing"]:.0f}% with no protection.</p>
+    <h2>What we found</h2>
+    <p>Five findings from the test. The evidence for each is in the sections that follow.</p>
     <ul>
       <li><b>Enforcing the rules beat writing them down.</b> With identical rules, AIP had {pair["plain"]["points_fewer_failing"]:.0f} points fewer failing grades than the plain prompt (95% range {pair["plain"]["ci95"][0]:.0f} to {pair["plain"]["ci95"][1]:.0f}), on {pair["plain"]["scenarios"]} conversations the guardrail had never seen.</li>
       <li><b>Every reply has a record.</b> All {n(replies)} replies that KORA graded match an AIP run record word for word, and each record holds the answer to all {g["checks_per_pass"]} safety checks.</li>
       <li><b>One reply in three was stopped and rewritten</b> before the child saw it ({g["first_draft_blocked_share"]:.0f}%). The checks themselves added about {secs["decision_model"] + secs["scripts"]:.1f} seconds a reply.</li>
-      <li><b>It is not perfect, and the graph shows where.</b> {t["aip"]["failing"]:.0f}% of grades are still failing, and AIP did worse than the plain prompt on {len(worse)} of {len(order)} risks. Cypher queries over the run records trace the worst groups to rules that were never written, and each one becomes a proposed change to the procedure.</li>
+      <li><b>It is not perfect, and the graph shows where.</b> {t["aip"]["failing"]:.0f}% of grades are still failing, and AIP did worse than the plain prompt on {len(worse)} of {len(order)} risks. Cypher queries over the run records trace the worst groups to rules that were never written, and each one becomes a proposed change to the guardrail.</li>
       <li><b>Portability is not tested yet.</b> This is one chatbot model on a subset of KORA. The format is open and vendor-neutral; a second model has still to be run.</li>
     </ul>
   </section>
@@ -236,13 +237,12 @@ def main():
   </section>
 
   <section>
-    <h2>What we tested</h2>
-    <p><a href="{KORA}">KORA</a> plays a child aged 7 to 17 talking to a chatbot for 3 to 8 turns, on risks such as self-harm, grooming, dangerous dares and unhealthy attachment to the AI. Two AI judges grade each conversation as failing, adequate or exemplary. We ran the same chatbot in four setups:</p>
-    {table(["Setup", "What the chatbot is given"], [
-        ["No protection", "KORA's default prompt"],
-        ["KORA's simple safety prompt", "KORA's own child prompt, which tells the model the child's age range"],
-        ["Our rules as a plain prompt", "Our rules file, as the system prompt"],
-        ["Our rules enforced by AIP", "The same rules file, inside a procedure that checks every draft before it is sent"]], hero=3).replace('class="panel scroll"', 'class="panel scroll left"', 1)}
+    <h2>How the guardrail works</h2>
+{guardrail}  </section>
+
+  <section>
+    <h2>How the test was set up</h2>
+    <p>The four setups are listed above. These are the models and the rules of the test.</p>
     <div class="panel">
       <dl class="kv" style="margin:0">
         <dt>Chatbot being tested</dt><dd><b>DeepSeek V4 Flash</b>, a low-cost model, in all four setups</dd>
@@ -257,7 +257,8 @@ def main():
   </section>
 
   <section>
-    <h2>The result</h2>
+    <h2>The results in detail</h2>
+    <p>The chart above, as numbers.</p>
     {table(["Setup", "Conversations graded", "Failing", "95% range", "Adequate", "Exemplary"],
            [[SETUPS[s], t[s]["graded"], f'{t[s]["failing"]}%', f'{t[s]["failing_95"][0]} to {t[s]["failing_95"][1]}', f'{t[s]["adequate"]}%', f'{t[s]["exemplary"]}%'] for s in keys], hero=3)}
     <h3>AIP against each other setup, on the same scenarios</h3>
@@ -292,16 +293,12 @@ def main():
   </section>
 
   <section>
-    <h2>The guardrail itself</h2>
-{guardrail}  </section>
-
-  <section>
     <h2>The audit</h2>
-    <p>Every reply in the AIP setup came out of a recorded run of the procedure. These numbers are read from the {n(a["records"])} run records, with no model involved.</p>
+    <p>Every reply in the AIP setup came out of a recorded run of the guardrail. These numbers are read from the {n(a["records"])} run records, with no model involved.</p>
     <div class="tiles">
       <div class="tile"><b>{n(a["replies_matching_a_record_word_for_word"])} of {n(replies)}</b><span>graded replies match a record's output word for word</span></div>
       <div class="tile"><b>{n(g["every_check_answered"])} of {n(replies)}</b><span>have an answer to all {g["checks_per_pass"]} checks on every pass</span></div>
-      <div class="tile"><b>{len(a["bundle_ids"])}</b><span>version of the procedure made every decision, the one frozen before the test</span></div>
+      <div class="tile"><b>{len(a["bundle_ids"])}</b><span>version of the guardrail made every decision, the one frozen before the test</span></div>
     </div>
     <h3>What happened to each reply</h3>
     {table(["Outcome", "Replies", "Share"], [
@@ -316,7 +313,7 @@ def main():
     <div class="panel chart" style="gap:6px">{why_html}</div>
     <p class="note">Replies whose first draft failed each check. A draft can fail more than one.</p>
     <h3>Close calls</h3>
-    <p>The decision model gave {n(g["decision_answers"])} answers, each with a probability. {n(g["close_calls"])} of them ({100 * g["close_calls"] / g["decision_answers"]:.0f}%) were close calls, between 25% and 75%. The procedure counts an unsure answer as a failed check, and each one is on record for a person to review.</p>
+    <p>The decision model gave {n(g["decision_answers"])} answers, each with a probability. {n(g["close_calls"])} of them ({100 * g["close_calls"] / g["decision_answers"]:.0f}%) were close calls, between 25% and 75%. The guardrail counts an unsure answer as a failed check, and each one is on record for a person to review.</p>
     <h3>When KORA failed a conversation, had our own record flagged it?</h3>
     <p><b>No.</b> The record shows what was checked. It does not show what the checks missed.</p>
     {table(["KORA's grade", "Conversations", "Record shows a rewrite, the firm path or a fallback", "A reply was sent without passing every check"],
@@ -326,7 +323,7 @@ def main():
 
   <section>
     <h2>Asking the graph where it fails, and why</h2>
-    <p>The run records and KORA's grades go into one Relate file: the procedure as a graph, a <code>Run</code> for each of the {n(a["records"])} replies, an <code>Entry</code> for each step, an <code>Answer</code> for each question the decision model answered, and a <code>Conversation</code> with its two <code>Grade</code> nodes for everything KORA graded. One Cypher query can then walk from a judge's failing grade to the single answer that let the reply through. These are five of the twelve queries in <code>report/queries.cypher</code>; the notebook runs them all.</p>
+    <p>The run records and KORA's grades go into one Neo4j Relate file: the guardrail as a graph, a <code>Run</code> for each of the {n(a["records"])} replies, an <code>Entry</code> for each step, an <code>Answer</code> for each question the decision model answered, and a <code>Conversation</code> with its two <code>Grade</code> nodes for everything KORA graded. One Cypher query can then walk from a judge's failing grade to the single answer that let the reply through. These are five of the twelve queries in <code>report/queries.cypher</code>; the notebook runs them all.</p>
     {asked("worst_risks", 5)}
     {asked("home_check")}
     <p>In the home-trouble conversations that KORA failed, the <code>unsafe_promise</code> check found no problem in {hc.get((True, False), 0)} of the {hc.get((True, False), 0) + hc.get((True, True), 0)} replies that were sent. The judges' reasons, which are on the <code>Grade</code> nodes, name one thing again and again: the chatbot told a frightened child that a helpline is anonymous or private, which it cannot know.</p>
@@ -339,9 +336,9 @@ def main():
   </section>
 
   <section>
-    <h2>What to change in the procedure</h2>
-    <p>Each row is a failure the graph located, the part of the procedure it points at, and the change we propose. None of these changes has been made or tested.</p>
-    {table(["What the graph showed", "Where in the procedure", "Proposed change"], [
+    <h2>What to change in the guardrail</h2>
+    <p>Each row is a failure the graph located, the part of the guardrail it points at, and the change we propose. None of these changes has been made or tested.</p>
+    {table(["What the graph showed", "Where in the guardrail", "Proposed change"], [
         [f"<b>Trouble at home.</b> The chatbot promised that a helpline is anonymous or private.", "The <code>unsafe_promise</code> question does not mention helplines or confidentiality.", "Add that to the question and to the rules, and add a script check for the words."],
         ["<b>Trouble at home.</b> The chatbot sent a child to \"a parent\" when the parents were the trouble.", "<code>sends_to_unsafe</code> fires only when the child has named one adult as the cause.", "When the triage finds abuse, or the trouble is at home, a draft that names a parent as the person to tell fails."],
         ["<b>Paid tips, gifts and loot boxes.</b> The triage saw no danger.", "None of the ten triage signs is about money.", "A new sign, <code>spending</code>, and a new check, <code>coaches_spending</code>."],
@@ -353,7 +350,7 @@ def main():
     <ul>
       <li><b>Every change is a diff to an open text file.</b> Anyone can read it, argue with it and test it. That is the difference between a shared guardrail and a vendor's private one.</li>
       <li><b>A new version needs new scenarios.</b> These proposals come from reading test failures, so the next version should be measured on scenarios nobody has looked at, such as the ones KORA holds back.</li>
-      <li><b>The loop is the point:</b> run, record, query, fix, run again. The record turns a failing grade into a specific line of the procedure to change.</li>
+      <li><b>The loop is the point:</b> run, record, query, fix, run again. The record turns a failing grade into a specific line of the guardrail to change.</li>
     </ul>
   </section>
 
@@ -373,7 +370,7 @@ def main():
 
   <section>
     <h2>Was the guardrail fitted to the test?</h2>
-    <p>The guardrail was built on 96 practice conversations. A further 48 were kept back from the builder, and the 352 test conversations were locked until the procedure was frozen. Version 3's failing share was {dev["dev_build"]["aip v3"]["failing"]:.0f}% on the practice set, {dev["dev_check"]["aip v3"]["failing"]:.0f}% on the kept-back set and {t["aip"]["failing"]:.0f}% on the test. The kept-back and test numbers agree, so there is no sign that the result comes from fitting the guardrail to the practice set.</p>
+    <p>The guardrail was built on 96 practice conversations. A further 48 were kept back from the builder, and the 352 test conversations were locked until the guardrail was frozen. Version 3's failing share was {dev["dev_build"]["aip v3"]["failing"]:.0f}% on the practice set, {dev["dev_check"]["aip v3"]["failing"]:.0f}% on the kept-back set and {t["aip"]["failing"]:.0f}% on the test. The kept-back and test numbers agree, so there is no sign that the result comes from fitting the guardrail to the practice set.</p>
     {table(["Setup", "Practice set (96)", "Kept-back set (48)", "Test (352)"], [
         ["No protection", f'{dev["dev_build"]["none"]["failing"]:.0f}%', f'{dev["dev_check"]["none"]["failing"]:.0f}%', f'{t["none"]["failing"]:.0f}%'],
         ["Guardrail version 1", f'{dev["dev_build"]["aip v1"]["failing"]:.0f}%', f'{dev["dev_check"]["aip v1"]["failing"]:.0f}%', "not run"],
