@@ -33,6 +33,9 @@ PRINT = """
   section>*{margin-bottom:11px}
   img,figure,svg,.ex,.chart,.gp-wrap,.gp-box,.gp-under,.tiles,.tile,.say,.row,.step,tr,li,dl,.caught,figcaption{break-inside:avoid;page-break-inside:avoid}
   h1,h2,h3,.who{break-after:avoid;page-break-after:avoid}
+  .panel,table{break-inside:avoid;page-break-inside:avoid}
+  .panel.flow,pre.src{break-inside:auto;page-break-inside:auto}
+  h2+p,h3+p,p:has(+.panel),p:has(+pre),p:has(+figure){break-after:avoid;page-break-after:avoid}
   p{orphans:3;widows:3}
   .scroll{overflow:visible}
   table{font-size:8.5pt}
