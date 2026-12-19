@@ -123,7 +123,7 @@ def main():
   <header style="display:flex;flex-direction:column;gap:10px">
     <div class="status">REPORT · 19 DEC 2026 · DRAFT FOR REVIEW, NOT FOR PUBLICATION</div>
     <h1>Can Graph Guardrails Make AI Safe for Children? {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}% Fewer Failures on KORA Benchmark</h1>
-    <p class="lede">Early results on the <a href="{KORA}">KORA</a> child-safety benchmark: an open guardrail written in the <a href="{AIP}">Agent Instruction Protocol (AIP)</a>, built on <a href="https://relatedb.ai">Neo4j Relate</a>, cuts safety failures by {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}%, with 100% of replies on record for audit, compliance, and continuous improvement. A major step towards child safety as a shared public standard.</p>
+    <p class="lede">Early results on the <a href="{KORA}">KORA</a> child-safety benchmark: an open guardrail written in the <a href="{AIP}">Agent Instruction Protocol (AIP)</a>, built on <a href="https://relatedb.ai">Neo4j Relate</a>, cuts safety failures by {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}%, with 100% of replies captured for audit, compliance, and continuous improvement. A major step towards child safety as a shared public standard.</p>
     <p class="note">Zach Blumenfeld, AI Research Engineer at Neo4j</p>
   </header>
 
