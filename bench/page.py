@@ -157,7 +157,7 @@ def main():
 
   <section>
     <h2>How AIP, built on Neo4j Relate, may solve this problem</h2>
-    <p>AIP, the <a href="{AIP}">Agent Instruction Protocol</a>, is an open way to write safety rules once and have software enforce them on every reply, with a record of each decision.</p>
+    <p>AIP, the <a href="{AIP}">Agent Instruction Protocol</a>, is an open way to write rules once and have software enforce them on every reply, with a record of each decision.</p>
     <p>We re-ran <a href="{KORA}">KORA</a> on a low-cost chatbot, DeepSeek V4 Flash, and compared four setups:</p>
     <ol>
       <li><b>No protection.</b> The chatbot as it comes.</li>
