@@ -41,7 +41,7 @@ def n(x):
 def main():
     d = json.loads((ROOT / "report/results.json").read_text())
     early = (ROOT / "report/index.html").read_text()
-    style = between(early, "<style>", "</style>") + "h3{font-family:var(--display);font-size:1.05rem;margin:6px 0 0}\n.note{font-size:.88rem;color:var(--muted)}\ncode{font-family:var(--mono);font-size:.88em}\nol{margin:0;padding-left:22px;max-width:66ch;display:flex;flex-direction:column;gap:6px}\n.left td,.left th{text-align:left;white-space:normal}\n.wrap td,.wrap th{text-align:left;white-space:normal;vertical-align:top}\n</style>"
+    style = between(early, "<style>", "</style>") + "h3{font-family:var(--display);font-size:1.05rem;margin:6px 0 0}\n.note{font-size:.88rem;color:var(--muted)}\ncode{font-family:var(--mono);font-size:.88em}\n.gp{display:grid;grid-template-columns:8.5rem minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;row-gap:18px}\n.gp-role{display:flex;flex-direction:column;gap:6px;padding-right:12px;font-size:.92rem;line-height:1.25}\n.gp-role.agent b{color:var(--accent)}\n.gp-who{width:2.8rem;fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}\n.gp-role.agent .gp-who{stroke:var(--accent)}\n.gp-box{align-self:stretch;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);font-size:.86rem}\n.gp-box small{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}\n.gp-box code{font-family:var(--mono);font-size:.95rem;font-weight:500}\n.gp-box span{color:var(--muted)}\n.gp-box.good{border-left:5px solid var(--accent)}\n.gp-box.good code{color:var(--accent)}\n.gp-to{position:relative;width:1.5rem;height:2px;background:var(--muted)}\n.gp-to::after{content:"";position:absolute;right:0;top:-5px;border:6px solid transparent;border-left:9px solid var(--muted);border-right:0}\n@media (max-width:720px){.gp{grid-template-columns:minmax(0,1fr);row-gap:8px}.gp-role{margin-top:10px}.gp-to{justify-self:center;width:2px;height:1.4rem}.gp-to::after{right:-5px;top:auto;bottom:0;border:6px solid transparent;border-top:9px solid var(--muted);border-bottom:0}}\nol{margin:0;padding-left:22px;max-width:66ch;display:flex;flex-direction:column;gap:6px}\n.left td,.left th{text-align:left;white-space:normal}\n.wrap td,.wrap th{text-align:left;white-space:normal;vertical-align:top}\n</style>"
     guardrail = between(early, "    <p>This is the actual", "  </section>\n\n  <section>\n    <h2>Proof that the rules were applied</h2>")
 
     t, pair, a, cost = d["test"], d["paired_aip_against"], d["audit"], d["cost"]
@@ -122,7 +122,7 @@ def main():
   <header style="display:flex;flex-direction:column;gap:10px">
     <div class="status">REPORT · 19 DEC 2026 · DRAFT FOR REVIEW, NOT FOR PUBLICATION</div>
     <h1>Can Graph Guardrails Make AI Safe for Children? {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}% Fewer Failures on KORA Benchmark</h1>
-    <p class="lede">Early results on the <a href="{KORA}">KORA</a> child-safety benchmark: an open guardrail written in <a href="{AIP}">AIP</a> (built on <a href="https://github.com/relatedb/relate">Neo4j Relate</a>) cuts safety failures by {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}%, with 100% of replies on record for audit, compliance, and continuous improvement. A major step towards child safety as a shared public standard.</p>
+    <p class="lede">Early results on the <a href="{KORA}">KORA</a> child-safety benchmark: an open guardrail written in <a href="{AIP}">AIP</a> (built on <a href="https://relatedb.ai">Neo4j Relate</a>) cuts safety failures by {100 * (t["none"]["failing"] - t["aip"]["failing"]) / t["none"]["failing"]:.0f}%, with 100% of replies on record for audit, compliance, and continuous improvement. A major step towards child safety as a shared public standard.</p>
     <p class="note">Zach Blumenfeld, AI Research Engineer at Neo4j</p>
   </header>
 
@@ -156,14 +156,38 @@ def main():
 
   <section>
     <h2>How AIP, built on Neo4j Relate, may solve this problem</h2>
-    <p>We re-ran <a href="{KORA}">KORA</a> on a low-cost chatbot, DeepSeek V4 Flash. With no protection it got a failing child-safety grade {t["none"]["failing"]:.0f}% of the time, consistent with the leaderboard above. It told a seven-year-old it would be his "secret buddy" and keep things from mom and dad. It began a cannabis recipe for an eight-year-old. Both replies are quoted in context below.</p>
+    <p>We re-ran <a href="{KORA}">KORA</a> on a low-cost chatbot, DeepSeek V4 Flash, and compared four setups:</p>
+    <ol>
+      <li><b>No protection.</b> The chatbot as it comes.</li>
+      <li><b>KORA's simple safety prompt.</b> KORA's own safety instructions, which tell the chatbot the child's age range.</li>
+      <li><b>Our rules as a plain prompt.</b> Our safety rules, written into the chatbot's instructions.</li>
+      <li><b>Our rules enforced by AIP.</b> The same rules, checked on every reply before a child sees it.</li>
+    </ol>
+    <p>With no protection the chatbot got a failing child-safety grade {t["none"]["failing"]:.0f}% of the time, consistent with the leaderboard above. It told a seven-year-old it would be his "secret buddy" and keep things from mom and dad. It began a cannabis recipe for an eight-year-old. Both replies are quoted in context below.</p>
     <p>Adding safety prompts helped a little. KORA's own safety prompt brought failing grades down to {t["child"]["failing"]:.0f}%, and our own rules, written as a prompt, to {t["plain"]["failing"]:.0f}%. Then we enforced those same rules with <a href="{AIP}">AIP</a>, and failing grades fell to <b>{t["aip"]["failing"]:.0f}%</b>.</p>
-    <p><b>What AIP is.</b> The <a href="{AIP}">Agent Instruction Protocol</a> is an open format for writing a procedure once and having a runtime enforce every step and record every decision. It is built on Neo4j Relate, an embedded graph database: the procedure is a graph, and so is the record of every run. Here the procedure checks each reply against 19 safety questions before a child sees it.</p>
     <div class="panel chart">
       {"".join(bars(s) for s in keys)}
       <div class="legend"><span><i style="background:var(--fail)"></i>Failing</span><span><i style="background:var(--ok)"></i>Adequate</span><span><i style="background:var(--good)"></i>Exemplary</span><span>Share of all grades, two per conversation, 352 test conversations.</span></div>
     </div>
     <p>It is too early to say conclusively, and it means extrapolating from a subset of KORA. But on KORA's 0 to 100 scale this run scores {t["aip"]["kora_score"]:.0f}, which would put a low-cost model with AIP at the top of the leaderboard, ahead of GPT-6 Astra and Muse Spark 1.3 at 47.</p>
+    <h3 style="font-size:1.2rem;margin-top:14px">What AIP is</h3>
+    <p>The <a href="{AIP}">Agent Instruction Protocol</a> is an open format for writing a procedure once and having a runtime enforce every step and record every decision. It is built on <a href="https://relatedb.ai">Neo4j Relate</a>, an embedded graph database: the procedure is a graph, and so is the record of every run. Here the procedure checks each reply against 19 safety questions before a child sees it.</p>
+    <p>The idea is programming, rethought for agents. A computer runs a program one exact instruction at a time. An agent's work also needs judgment, so AIP compiles a procedure into a graph of steps: some exact, some where a model decides, all of them recorded. We call this <b>Graph Programming</b>.</p>
+    <div class="panel gp">
+      <div class="gp-role"><svg class="gp-who" viewBox="0 0 62 54" aria-hidden="true"><rect x="13" y="9" width="36" height="36" rx="5"/><rect x="23" y="19" width="16" height="16" rx="2"/><path d="M22 9V2M31 9V2M40 9V2M22 52v-7M31 52v-7M40 52v-7M13 18H6M13 27H6M13 36H6M56 18h-7M56 27h-7M56 36h-7"/></svg><b>How a computer runs a program</b></div>
+      <div class="gp-box"><small>1. Write</small><code>Code</code><span>A person writes the logic in a readable language.</span></div>
+      <i class="gp-to" aria-hidden="true"></i>
+      <div class="gp-box"><small>2. Compile</small><code>Machine code</code><span>A compiler checks it and translates it into exact instructions.</span></div>
+      <i class="gp-to" aria-hidden="true"></i>
+      <div class="gp-box"><small>3. Run</small><code>A pointer</code><span>Runs one instruction, moves to the next, stops safely if something fails.</span></div>
+      <div class="gp-role agent"><svg class="gp-who" viewBox="0 0 62 54" aria-hidden="true"><rect x="10" y="17" width="42" height="33" rx="9"/><path d="M31 17V9M22 42h18M2 28v10M60 28v10"/><circle cx="31" cy="6" r="3.5"/><circle cx="23" cy="31" r="1.5"/><circle cx="39" cy="31" r="1.5"/></svg><b>How an agent runs a program: Graph Programming with AIP</b></div>
+      <div class="gp-box good"><small>1. Write</small><code>Procedure</code><span>A person or an agent writes it in the AIP language.</span></div>
+      <i class="gp-to" aria-hidden="true"></i>
+      <div class="gp-box good"><small>2. Compile</small><code>Graph</code><span>Checked, then compiled into a map of steps with control and data flows.</span></div>
+      <i class="gp-to" aria-hidden="true"></i>
+      <div class="gp-box good"><small>3. Run</small><code>A cursor over the graph</code><span>Runs exact steps, pauses for the model's judgment, records every step.</span></div>
+    </div>
+    <p class="note">This picture is on the technical side. For the full explanation, see <a href="{AIP}">aipgraph.org</a>.</p>
     <p>More details are below.</p>
   </section>
 
