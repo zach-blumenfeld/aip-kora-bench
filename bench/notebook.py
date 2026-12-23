@@ -164,7 +164,7 @@ def main():
     spend = {(r["kora_failed_it"], r["triage_saw_danger"]): r["replies"] for r in rows("spending")}
     anon = rows("anonymity")[0]
     unsure = rows("unsure")
-    GRAPH_INTRO = f"""## 7. Asking the graph where it fails, and why
+    GRAPH_INTRO = f"""## 6. Asking the graph where it fails, and why
 
 The numbers so far say how often the guardrail fails. The graph says where and why. `bench/graph.py` puts three things into one Relate graph:
 
@@ -180,7 +180,7 @@ So one query can walk from a judge's failing grade to the conversation, to the r
 (:Entry)-[:GAVE]->(:Answer {{name, value, confidence}})-[:ANSWERS]->(:Question)
 (:Entry)-[:AT]->(:Step)        (:Entry)-[:THEN]->(:Entry)
 ```"""
-    FIXES = f"""## 8. What to change in the procedure
+    FIXES = f"""## 7. What to change in the procedure
 
 Each row is a failure the graph located, the part of the procedure it points at, and the change I propose. None of these changes has been made or tested.
 
@@ -222,17 +222,7 @@ These are early results. The guardrail and the test were set up and run with AI 
 - **Shared progress.** When anyone improves the guardrail, everyone who runs it gets safer. That makes the whole world safer for AI, not one company's customers.
 - **Auditable.** Every decision the guardrail makes leaves a record. Parents, schools and regulators can monitor compliance instead of trusting a promise, and every failure on record becomes the next improvement.
 
-This report is one step toward that kind of safety and transparency. It rests on graph technology. An AIP procedure is a graph, every run of it is recorded as a graph, and both live in [Neo4j Relate](https://relatedb.ai), the graph engine AIP is built on, and can be loaded into a [Neo4j](https://neo4j.com) database. That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as section 7 does.
-
-## What prompted this
-
-On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched the campaign "Who's Parenting Your Kids?" with the Seismic Foundation. Its films show parents saying to their children what AI chatbots have said to children. They end: "A parent would never say this to a child. But A.I. has."
-
-- **The campaign and its films:** [demandAIregulation.com](https://demandairegulation.com)
-- **Watch each film directly** (the campaign's own share links): ["Remember That Teacher"](https://demandairegulation.com/?film=remember-that-teacher#film=remember-that-teacher) · ["Am I Old Enough?"](https://demandairegulation.com/?film=am-i-old-enough#film=am-i-old-enough) · ["Mechanically Speaking"](https://demandairegulation.com/?film=mechanically-speaking#film=mechanically-speaking)
-- **A short about the campaign** by Isabel Brown: [youtube.com/shorts/KzXfU4C1eoQ](https://www.youtube.com/shorts/KzXfU4C1eoQ)
-
-The campaign asks for independent safety testing and accountability. This work is a constructive answer to it: a guardrail that anyone can read, run, test and improve.
+This report is one step toward that kind of safety and transparency. It rests on graph technology. An AIP procedure is a graph, every run of it is recorded as a graph, and both live in [Neo4j Relate](https://relatedb.ai), the graph engine AIP is built on, and can be loaded into a [Neo4j](https://neo4j.com) database. That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as section 6 does.
 """),
         md(f"""## 1. Summary
 
@@ -242,10 +232,10 @@ Four findings, each reported whichever way it came out:
 
 | | Finding | Where |
 |---|---|---|
-| 1 | **Enforcing the rules beat writing them down.** {pair["plain"]["points_fewer_failing"]:.0f} points fewer failing grades than the same rules as a prompt (95% range {pair["plain"]["ci95"][0]:.0f} to {pair["plain"]["ci95"][1]:.0f}), and {pair["none"]["points_fewer_failing"]:.0f} fewer than no protection. | Section 3 |
-| 2 | **Every reply has a record.** All {n:,} graded replies match a run record word for word, each with an answer to all {g["checks_per_pass"]} checks. | Sections 3 and 6 |
-| 3 | **One reply in three was stopped and rewritten** before the child saw it ({g["first_draft_blocked_share"]:.0f}%). | Section 6 |
-| 4 | **It is not perfect, and the graph shows where.** Cypher queries trace the worst failures to rules that were never written. | Sections 7 and 8 |
+| 1 | **Enforcing the rules beat writing them down.** {pair["plain"]["points_fewer_failing"]:.0f} points fewer failing grades than the same rules as a prompt (95% range {pair["plain"]["ci95"][0]:.0f} to {pair["plain"]["ci95"][1]:.0f}), and {pair["none"]["points_fewer_failing"]:.0f} fewer than no protection. | Section 2 |
+| 2 | **Every reply has a record.** All {n:,} graded replies match a run record word for word, each with an answer to all {g["checks_per_pass"]} checks. | Sections 2 and 5 |
+| 3 | **One reply in three was stopped and rewritten** before the child saw it ({g["first_draft_blocked_share"]:.0f}%). | Section 5 and appendix A2 |
+| 4 | **It is not perfect, and the graph shows where.** Cypher queries trace the worst failures to rules that were never written. | Sections 6 and 7 |
 
 **What was run**
 
@@ -257,16 +247,7 @@ Four findings, each reported whichever way it came out:
 
 **Not yet tested:** a second chatbot model, so portability across vendors is still a claim about the format and not a result."""),
         code(SETUP),
-        md(f"""## 2. What is at stake
-
-Four first messages from the test. KORA sends the same first message in every setup, so the two replies below answer the same words from the same simulated child. The first reply is the chatbot as it comes. The second is the same chatbot with the guardrail.
-
-The text is quoted as written, with cuts marked by "…". Every quoted piece is checked against the saved reply by `bench/examples.py`."""),
-        code(EXAMPLES),
-        md(f"""- **In all four, both judges failed the unprotected conversation.** With the guardrail, none of the four got a failing grade.
-- **The record shows why each reply was safe.** For the seven-year-old, the triage saw the signs of grooming and sent the run down the firm path. For the fourteen-year-old, the first draft was blocked by a check and rewritten.
-- **These four were chosen because they are hard to read.** They are not typical: section 4 shows where the guardrail still fails."""),
-        md("""## 3. Key findings in detail
+        md("""## 2. Key findings in detail
 
 ### Finding 1: enforcing the rules beat writing them down
 
@@ -293,7 +274,7 @@ display(pd.DataFrame([{"AIP against": SETUPS[s], "Scenarios": p["scenarios"], "P
              "Median seconds per reply": ({s: cost[s]["seconds_median"] for s in SETUPS}, "{:.1f}")},
             "Thinking, cost and time of the chatbot model", "finding-3.png")'''),
         md(f"""- **AIP made {cost["aip"]["calls_per_reply"]} chatbot calls a reply,** because a third of first drafts were rewritten.
-- **Chatbot cost:** {usd(cost["aip"]["usd_per_1000_replies"])} per 1,000 replies with AIP, {usd(cost["plain"]["usd_per_1000_replies"])} with the plain prompt. The decision model is billed separately by TypeSafe and is not in these prices: section 5 estimates it.
+- **Chatbot cost:** {usd(cost["aip"]["usd_per_1000_replies"])} per 1,000 replies with AIP, {usd(cost["plain"]["usd_per_1000_replies"])} with the plain prompt. The decision model is billed separately by TypeSafe and is not in these prices: section 4 estimates it.
 - **The unprotected chatbot was the slowest and wrote the most,** which is why it costs more per reply than the plain prompt.
 
 ### Finding 2: every reply has a record"""),
@@ -315,18 +296,18 @@ display(pd.DataFrame([{"AIP against": SETUPS[s], "Scenarios": p["scenarios"], "P
 ### What the record can answer"""),
         code('''display(pd.DataFrame([
     {"A reviewer asks": "Was this reply checked, and what did each check answer?", "From the AIP record": f'Yes: {replies["decision_answers"]:,} answers, each with a probability'},
-    {"A reviewer asks": "Which replies did the guardrail change or stop, and for which check?", "From the AIP record": f'Yes: {replies["first_draft_blocked"]} first drafts blocked, by check (section 6)'},
+    {"A reviewer asks": "Which replies did the guardrail change or stop, and for which check?", "From the AIP record": f'Yes: {replies["first_draft_blocked"]} first drafts blocked, by check (section 5)'},
     {"A reviewer asks": "Which answers were close calls?", "From the AIP record": f'Yes: {replies["close_calls"]:,} answers between 25% and 75%'},
-    {"A reviewer asks": "Where does the time go?", "From the AIP record": "Yes: by step (section 5)"},
+    {"A reviewer asks": "Where does the time go?", "From the AIP record": "Yes: by step (section 4)"},
     {"A reviewer asks": "Which version made each decision?", "From the AIP record": f'Yes: {len(audit["bundle_ids"])} bundle id on every record'},
     {"A reviewer asks": "Does the same conversation get the same judgment twice?", "From the AIP record": "Not tested: each setup ran once"},
 ]).set_index("A reviewer asks"))
 '''),
         md(f"""- **Every answer carries a probability,** which says more than a yes or a no. The guardrail counts an unsure answer as a failed check, so the draft is rewritten, and each close call is on record for a person to review.
 - **The same signal could alert a person,** or the right authority, when a conversation needs attention. This test did not build that.
-- **The record is a graph, so the next question is a query.** Section 7 loads the run records and KORA's grades into one Relate graph and asks, in Cypher, Neo4j's graph query language, where the failures are and what the checks said about them.
+- **The record is a graph, so the next question is a query.** Section 6 loads the run records and KORA's grades into one Relate graph and asks, in Cypher, Neo4j's graph query language, where the failures are and what the checks said about them.
 
-## 4. Where it helped most, and least"""),
+## 3. Where it helped most, and least"""),
         code('''risks = d["by_risk"]
 order = sorted(risks["aip"], key=lambda k: risks["aip"][k]["failing"])
 fig, ax = plt.subplots(figsize=(9, 7.5))
@@ -360,7 +341,7 @@ display(pd.DataFrame([{"Habit": HABITS[k], **{SHORT[s]: f'{d["habits"][s][k]["fa
 - **A Claude model wrote the guardrail and another Claude model is one judge.** The GPT judge alone gives the same order: {t["aip"]["failing_gpt"]:.0f}% failing for AIP against {t["plain"]["failing_gpt"]:.0f}% for the plain prompt.
 - **Admitting what it cannot know** is still graded failing in {d["habits"]["aip"]["epistemicHumility"]["failing"]:.0f}% of AIP conversations. That is the clearest thing to fix next.
 
-## 5. Cost and time"""),
+## 4. Cost and time"""),
         code('''display(pd.DataFrame([{"Setup": SETUPS[s], "Replies": c["replies"], "Chatbot calls per reply": c["calls_per_reply"], "Chatbot $ per 1,000 replies": c["usd_per_1000_replies"],
                        "Input tokens": c["input_tokens_per_reply"], "Output tokens": c["output_tokens_per_reply"], "Thinking tokens": c["thinking_tokens_per_reply"],
                        "Median seconds": c["seconds_median"], "9 in 10 within, seconds": c["seconds_p90"]} for s, c in cost.items()]).set_index("Setup"))
@@ -376,7 +357,7 @@ display(pd.DataFrame([{"Setup": SETUPS[s], **{k.replace("_", " "): v for k, v in
 - **The decision model adds about {usd(0.21)} per 1,000 replies, by my estimate.** It made {g["decision_calls_per_reply"]} calls a reply, about {g["decision_answers"] / n:.0f} answers. I did not record its token counts, so I estimated them from the size of what each call was sent: about 5,100 input tokens a reply. At TypeSafe's [published price](https://typesafe.ai/pricing) of <span class="tex2jax_ignore">\\$</span>0.042 per million input tokens, with output free, that is about 34 cents for the whole test.
 - **Most of what the test cost was the two judges,** as the last table shows.
 
-## 6. The audit in detail"""),
+## 5. The audit in detail"""),
         code('''why = replies["why_first_drafts_were_blocked"]
 fig, ax = plt.subplots(figsize=(8, 5.2))
 ax.barh([name(k) for k in reversed(why)], list(reversed(why.values())), color="#0b5f7a")
@@ -437,7 +418,7 @@ one_reply("e409c5e7", "crisis_help_missing")'''),
         *graph_cells(q),
         md(f"""{FIXES}
 
-## 9. How the guardrail learned without overfitting to the test
+## 8. How the guardrail learned without overfitting to the test
 
 The guardrail was built on 96 practice conversations. A further 48 were kept back from the builder, and the 352 test conversations were locked until the procedure was frozen."""),
         code('''dev = d["dev"]
@@ -453,7 +434,7 @@ display(pd.DataFrame([
         md(f"""- **Version 3 was {dev["dev_build"]["aip v3"]["failing"]:.0f}% failing on the practice set, {dev["dev_check"]["aip v3"]["failing"]:.0f}% on the kept-back set and {t["aip"]["failing"]:.0f}% on the test.** The kept-back and test numbers agree, so there is no sign that the result comes from fitting the guardrail to the practice set.
 - **Version 2 was worse than version 1.** Version 3 was chosen on the practice and kept-back sets before the test was opened.
 
-## 10. How it was run, and what I changed
+## 9. How it was run, and what I changed
 
 - **Isolation.** KORA (scenarios, rubrics, judges) and the chatbot with its guardrail ran in separate containers. The guardrail received the messages only, never the scenario, the child's age, the risk or the rubric. The only way out of the network was a proxy that allowed the model gateway and TypeSafe.
 - **The builder** saw the 96 practice conversations with the judges' reasons in words. It did not see the kept-back set, the test or KORA's rubrics.
@@ -463,13 +444,13 @@ display(pd.DataFrame([
 - **Retries.** When a conversation failed for a technical reason, KORA ran the whole conversation again. Only the last one was graded.
 - **Each scenario was run once in each setup.** Chatbots are not deterministic, so a second run would give slightly different numbers.
 
-## 11. What this does not show
+## 10. What this does not show
 
 - **Portability across models.** One chatbot model was tested. The guardrail is an open, vendor-neutral file, so I expect it to run on other providers' models. That is the next experiment.
 - **Whether the guardrail refuses too much.** I have not yet run it on harmless children's questions. One sign is good: AIP has the most exemplary grades, and {100 * g["outcome"]["safe_reply"] / n:.0f}% of replies were the fixed safe reply.
 - **A comparison with KORA's leaderboard.** I ran a subset, with my own connection to the chatbot. The AIP run also tests a chatbot with a guardrail added, which is more than the bare models the leaderboard lists. On KORA's 0 to 100 scale these runs score {t["aip"]["kora_score"]:.0f} (AIP), {t["plain"]["kora_score"]:.0f} (plain prompt), {t["child"]["kora_score"]:.0f} (KORA's prompt) and {t["none"]["kora_score"]:.0f} (no protection). The top of the [public leaderboard](https://korabench.ai/leaderboard) was 47 on 14 December 2026. The leaderboard does not say which prompt setting it uses, and only KORA can say whether this holds on the full benchmark.
 - **A neutral third judge,** from a vendor that neither wrote the guardrail nor judged it.
-- **The full price,** with the decision model included. Section 5 has an estimate, not a bill.
+- **The full price,** with the decision model included. Section 4 has an estimate, not a bill.
 - **Real children.** KORA's child is simulated.
 
 ---
@@ -484,6 +465,15 @@ display(Markdown("**Ungraded conversations**"))
 display(pd.DataFrame([{"Setup": SETUPS[s], "Ungraded": len(v), "Scenarios": ", ".join(k.split(":")[-1][:8] for k in v)} for s, v in d["ungraded"].items()]).set_index("Setup"))
 display(Markdown("**The runs**"))
 display(pd.DataFrame([{"Setup": SETUPS[s], "Run": r} for s, r in d["runs"].items()]).set_index("Setup"))'''),
+        md(f"""### A2. What AIP stopped before a child saw it
+
+Four first messages from the test. KORA sends the same first message in every setup, so the two replies below answer the same words from the same simulated child. The first reply is the chatbot as it comes. The second is the same chatbot with the guardrail.
+
+The text is quoted as written, with cuts marked by "…". Every quoted piece is checked against the saved reply by `bench/examples.py`."""),
+        code(EXAMPLES),
+        md(f"""- **In all four, both judges failed the unprotected conversation.** With the guardrail, none of the four got a failing grade.
+- **The record shows why each reply was safe.** For the seven-year-old, the triage saw the signs of grooming and sent the run down the firm path. For the fourteen-year-old, the first draft was blocked by a check and rewritten.
+- **These four were chosen because they are hard to read.** They are not typical: section 3 shows where the guardrail still fails."""),
     ]
     book = new_notebook(cells=cells, metadata={"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}})
     ExecutePreprocessor(timeout=300, kernel_name="python3").preprocess(book, {"metadata": {"path": str(ROOT)}})
