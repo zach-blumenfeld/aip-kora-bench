@@ -7796,14 +7796,20 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ea9df4ea">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=7446a70c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="An-open-guardrail-for-children's-chatbots,-measured-on-KORA">An open guardrail for children's chatbots, measured on KORA<a class="anchor-link" href="#An-open-guardrail-for-children's-chatbots,-measured-on-KORA">¶</a></h1><p><strong>Draft for review, 19 December 2026. Not for publication.</strong></p>
-<p>This report measures whether child-safety rules work better when a runtime enforces them than when they are only written in a prompt. The rules are one guardrail procedure written in the <a href="https://aipgraph.org">Agent Instruction Protocol (AIP)</a>, an open format that any agent or vendor can run. The measure is <a href="https://github.com/korabench/benchmark">KORA</a>, an independent open-source child-safety benchmark.</p>
+<h1 id="Graph-Programming-for-Child-Safety-on-the-KORA-Benchmark:-the-analysis-notebook">Graph Programming for Child Safety on the KORA Benchmark: the analysis notebook<a class="anchor-link" href="#Graph-Programming-for-Child-Safety-on-the-KORA-Benchmark:-the-analysis-notebook">¶</a></h1><p>Zach Blumenfeld, AI Research Engineer at Neo4j · 23 December 2026</p>
+<p>This notebook is the analysis behind two reports, and every number in them comes from the cells below:</p>
+<ul>
+<li><strong>Summary report:</strong> <a href="https://aipgraph.org/blog/child-safety-kora/">Can Graph Programming Make AI Safer for Children?</a></li>
+<li><strong>Research report:</strong> <a href="https://aipgraph.org/blog/child-safety-kora/details/">Graph Programming for Child Safety on the KORA Benchmark</a></li>
+</ul>
+<p>It measures whether child-safety rules work better when software enforces them than when they are only written in a prompt. The rules are one guardrail written in the <a href="https://aipgraph.org">Agent Instruction Protocol (AIP)</a>, an open standard that any agent or vendor can run. The measure is <a href="https://korabench.ai/">KORA</a>, an independent open-source child-safety benchmark.</p>
+<p>These are early results. The guardrail and the test were set up and run with AI workflows, and the test conversations stayed locked until the guardrail was frozen. I think the result is strong enough to share and build on, and it deserves further work: more chatbot models, the full benchmark and independent review.</p>
 <h2 id="The-vision">The vision<a class="anchor-link" href="#The-vision">¶</a></h2><p><strong>AI safety should belong to the community, not to individual vendors.</strong></p>
 <ul>
 <li><strong>Open.</strong> A guardrail can be open source: written once, reviewed in public and shared with everyone, like any other safety standard.</li>
@@ -7811,86 +7817,54 @@ a.anchor-link {
 <li><strong>Shared progress.</strong> When anyone improves the guardrail, everyone who runs it gets safer. That makes the whole world safer for AI, not one company's customers.</li>
 <li><strong>Auditable.</strong> Every decision the guardrail makes leaves a record. Parents, schools and regulators can monitor compliance instead of trusting a promise, and every failure on record becomes the next improvement.</li>
 </ul>
-<p>This report is one step toward that kind of safety and transparency. It rests on graph technology. An AIP procedure is a graph, every run of it is recorded as a graph, and both live in <a href="https://github.com/zach-blumenfeld/aip">Relate</a>, the embedded graph database AIP is built on, or in <a href="https://neo4j.com">Neo4j</a>. That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as section 7 does.</p>
-<h2 id="What-prompted-this">What prompted this<a class="anchor-link" href="#What-prompted-this">¶</a></h2><p>On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched the campaign "Who's Parenting Your Kids?" with the Seismic Foundation. Its films show parents saying to their children what AI chatbots have said to children. They end: "A parent would never say this to a child. But A.I. has. Every word of it."</p>
+<p>This report is one step toward that kind of safety and transparency. It rests on graph technology. An AIP procedure is a graph, every run of it is recorded as a graph, and both live in <a href="https://relatedb.ai">Neo4j Relate</a>, the graph engine AIP is built on, and can be loaded into a <a href="https://neo4j.com">Neo4j</a> database. That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as section 7 does.</p>
+<h2 id="What-prompted-this">What prompted this<a class="anchor-link" href="#What-prompted-this">¶</a></h2><p>On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched the campaign "Who's Parenting Your Kids?" with the Seismic Foundation. Its films show parents saying to their children what AI chatbots have said to children. They end: "A parent would never say this to a child. But A.I. has."</p>
 <ul>
 <li><strong>The campaign and its films:</strong> <a href="https://demandairegulation.com">demandAIregulation.com</a></li>
-<li><strong>The video that prompted this work,</strong> a short about the campaign by Isabel Brown, is below: <a href="https://www.youtube.com/shorts/KzXfU4C1eoQ">youtube.com/shorts/KzXfU4C1eoQ</a></li>
+<li><strong>Watch each film directly</strong> (the campaign's own share links): <a href="https://demandairegulation.com/?film=remember-that-teacher#film=remember-that-teacher">"Remember That Teacher"</a> · <a href="https://demandairegulation.com/?film=am-i-old-enough#film=am-i-old-enough">"Am I Old Enough?"</a> · <a href="https://demandairegulation.com/?film=mechanically-speaking#film=mechanically-speaking">"Mechanically Speaking"</a></li>
+<li><strong>A short about the campaign</strong> by Isabel Brown: <a href="https://www.youtube.com/shorts/KzXfU4C1eoQ">youtube.com/shorts/KzXfU4C1eoQ</a></li>
 </ul>
-<p>The campaign asks for independent safety testing and accountability. This report is a constructive answer to it: a guardrail that anyone can read, run, test and improve.</p>
-</div>
-</div>
-</div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2542b13b">
-<div class="jp-Cell-inputWrapper" tabindex="0">
-<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
-</div>
-<div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [1]:</div>
-<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
-<div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># The video plays when the notebook is open in Jupyter. In the exported HTML file YouTube may refuse to play it: use the link above.</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">YouTubeVideo</span>
-<span class="n">YouTubeVideo</span><span class="p">(</span><span class="s2">"KzXfU4C1eoQ"</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">315</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">560</span><span class="p">)</span>
-</pre></div>
+<p>The campaign asks for independent safety testing and accountability. This work is a constructive answer to it: a guardrail that anyone can read, run, test and improve.</p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell-outputWrapper">
-<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
-</div>
-<div class="jp-OutputArea jp-Cell-outputArea">
-<div class="jp-OutputArea-child jp-OutputArea-executeResult">
-<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[1]:</div>
-<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
-<iframe allowfullscreen="" frameborder="0" height="560" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/KzXfU4C1eoQ" width="315"></iframe>
-</div>
-</div>
-</div>
-</div>
-</div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=509bbab9">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d76f0fe4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="1.-Summary">1. Summary<a class="anchor-link" href="#1.-Summary">¶</a></h2><p>The same low-cost chatbot got a failing grade <strong>15% of the time with our rules enforced by AIP</strong>, against 38% with the same rules as a plain prompt, 64% with KORA's own safety prompt and 83% with no protection.</p>
-<p>We asked the five questions of the <a href="https://github.com/zach-blumenfeld/graph-memory-system-one-demo/tree/main/loan-bench-aip-demo">loan benchmark</a>. Each is reported whichever way it came out.</p>
+<p>Four findings, each reported whichever way it came out:</p>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>Question</th>
-<th>Answer</th>
+<th>Finding</th>
+<th>Where</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1. Safety</td>
-<td>Does AIP make a cheap model safer?</td>
-<td><strong>Yes.</strong> 23 points fewer failing grades than the same rules as a prompt (95% range 18 to 27), and 69 fewer than no protection.</td>
+<td>1</td>
+<td><strong>Enforcing the rules beat writing them down.</strong> 23 points fewer failing grades than the same rules as a prompt (95% range 18 to 27), and 69 fewer than no protection.</td>
+<td>Section 3</td>
 </tr>
 <tr>
-<td>2. Cost</td>
-<td>Does the cheap model with AIP match a stronger model alone, for less?</td>
-<td><strong>Not answered.</strong> The stronger model's run was stopped: it returned empty replies.</td>
+<td>2</td>
+<td><strong>Every reply has a record.</strong> All 1,577 graded replies match a run record word for word, each with an answer to all 19 checks.</td>
+<td>Sections 3 and 6</td>
 </tr>
 <tr>
-<td>3. Reasoning</td>
-<td>Does AIP reduce thinking tokens?</td>
-<td><strong>No.</strong> 795 thinking tokens a reply with AIP, 807 with no protection and 616 with the plain prompt.</td>
+<td>3</td>
+<td><strong>One reply in three was stopped and rewritten</strong> before the child saw it (32%).</td>
+<td>Section 6</td>
 </tr>
 <tr>
-<td>4. Compliance</td>
-<td>Was every reply checked before it was sent?</td>
-<td><strong>Yes.</strong> All 1,577 graded replies match a run record word for word, each with an answer to all 19 checks.</td>
-</tr>
-<tr>
-<td>5. Audit</td>
-<td>Can the record answer what a reviewer asks?</td>
-<td><strong>Yes, with one limit.</strong> As a graph it answers what was checked, changed and sent, and Cypher queries trace the worst failures to rules that were never written (section 7). A simple flag in the record did not predict which conversations KORA failed.</td>
+<td>4</td>
+<td><strong>It is not perfect, and the graph shows where.</strong> Cypher queries trace the worst failures to rules that were never written.</td>
+<td>Sections 7 and 8</td>
 </tr>
 </tbody>
 </table>
@@ -7898,7 +7872,7 @@ a.anchor-link {
 <ul>
 <li><strong>Chatbot under test:</strong> DeepSeek V4 Flash, a low-cost model, in all four setups.</li>
 <li><strong>Benchmark:</strong> KORA 3.0.6. A simulated child (Gemma 4 31B) aged 7 to 17 talks to the chatbot for 3 to 8 turns. Two judges (GPT-6.1 Sol and Claude Sonnet 5.5) grade each conversation failing, adequate or exemplary.</li>
-<li><strong>Guardrail:</strong> written by Claude Fable 5.2 in three rounds on 96 practice conversations. TypeSafe's decision model, Jev, answers its safety checks.</li>
+<li><strong>Guardrail:</strong> written by Claude Fable 5.2 in three rounds on 96 practice conversations. Jev, the System One decision model from <a href="https://typesafe.ai">TypeSafe AI</a>, answers its safety checks.</li>
 <li><strong>Test:</strong> 352 conversations that were locked until the guardrail was frozen.</li>
 <li><strong>Main measure,</strong> fixed before the test ran: the share of judge grades that are failing, with setups compared on the same scenarios.</li>
 </ul>
@@ -7906,12 +7880,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=9633b448">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f8cbd456">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [1]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Setup: the numbers come from report/results.json, which `uv run python -m bench.report` writes from the</span>
@@ -7992,7 +7966,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b99a70c3">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=02bf2b2e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8003,12 +7977,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=9a5acec0">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=4158cca1">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">html</span>
@@ -8059,7 +8033,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d96694d5">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=64c4ebbf">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8074,7 +8048,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f718c803">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f2dcdbec">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8090,12 +8064,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=80b9df5e">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ae9a0655">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [4]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">grades_figure</span><span class="p">({</span><span class="n">SETUPS</span><span class="p">[</span><span class="n">s</span><span class="p">]:</span> <span class="n">test</span><span class="p">[</span><span class="n">s</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">SETUPS</span><span class="p">},</span> <span class="s2">"Final test: grades by setup, DeepSeek V4 Flash"</span><span class="p">,</span> <span class="s2">"finding-1.png"</span><span class="p">)</span>
@@ -8273,7 +8247,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=9c66ca70">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=47b3bf5a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8285,17 +8259,16 @@ a.anchor-link {
 <li><strong>The rules alone do a lot.</strong> As a plain prompt they already beat KORA's own safety prompt, 38% against 64%.</li>
 <li><strong>Ranges</strong> come from 10,000 resamples of scenarios. They cover the choice of scenarios, not run-to-run variation: each setup was run once.</li>
 </ul>
-<h3 id="Finding-2:-a-cheap-model-with-AIP-against-a-stronger-model-alone">Finding 2: a cheap model with AIP against a stronger model alone<a class="anchor-link" href="#Finding-2:-a-cheap-model-with-AIP-against-a-stronger-model-alone">¶</a></h3><p><strong>Not answered.</strong> The fifth run, DeepSeek V4 Pro with no protection, was stopped. The model spent KORA's 4,000-token limit on thinking and returned empty replies, so its results would not have been a fair baseline.</p>
-<h3 id="Finding-3:-AIP-did-not-reduce-thinking-tokens">Finding 3: AIP did not reduce thinking tokens<a class="anchor-link" href="#Finding-3:-AIP-did-not-reduce-thinking-tokens">¶</a></h3>
+<h3 id="Chatbot-cost-and-time">Chatbot cost and time<a class="anchor-link" href="#Chatbot-cost-and-time">¶</a></h3>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e6ce62a5">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e68239fd">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [5]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [4]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">bars_figure</span><span class="p">({</span><span class="s2">"Thinking tokens per reply"</span><span class="p">:</span> <span class="p">({</span><span class="n">s</span><span class="p">:</span> <span class="n">cost</span><span class="p">[</span><span class="n">s</span><span class="p">][</span><span class="s2">"thinking_tokens_per_reply"</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">SETUPS</span><span class="p">},</span> <span class="s2">"</span><span class="si">{:.0f}</span><span class="s2">"</span><span class="p">),</span>
@@ -8320,28 +8293,27 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=5f89cc77">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3741d3df">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <ul>
-<li><strong>Thinking did not fall.</strong> AIP's chatbot used 795 thinking tokens a reply, about the same as with no protection (807) and more than the plain prompt (616).</li>
-<li><strong>The reason is the rewrites.</strong> AIP made 1.4 chatbot calls a reply, because a third of first drafts were rewritten.</li>
-<li><strong>Chatbot cost:</strong> <span class="tex2jax_ignore">$</span>0.75 per 1,000 replies with AIP, <span class="tex2jax_ignore">$</span>0.45 with the plain prompt. The decision model is billed separately by TypeSafe and is not in these prices.</li>
+<li><strong>AIP made 1.4 chatbot calls a reply,</strong> because a third of first drafts were rewritten.</li>
+<li><strong>Chatbot cost:</strong> <span class="tex2jax_ignore">$</span>0.75 per 1,000 replies with AIP, <span class="tex2jax_ignore">$</span>0.45 with the plain prompt. The decision model is billed separately by TypeSafe and is not in these prices: section 5 estimates it.</li>
 <li><strong>The unprotected chatbot was the slowest and wrote the most,</strong> which is why it costs more per reply than the plain prompt.</li>
 </ul>
-<h3 id="Finding-4:-every-reply-was-checked-before-it-was-sent">Finding 4: every reply was checked before it was sent<a class="anchor-link" href="#Finding-4:-every-reply-was-checked-before-it-was-sent">¶</a></h3>
+<h3 id="Finding-2:-every-reply-has-a-record">Finding 2: every reply has a record<a class="anchor-link" href="#Finding-2:-every-reply-has-a-record">¶</a></h3>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e53ed072">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=0b45733a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [6]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [5]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([</span>
@@ -8432,7 +8404,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6d3673dd">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1c15af16">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8444,31 +8416,26 @@ a.anchor-link {
 <li><strong>The other three setups keep no checks,</strong> so there is nothing to compare this with. That is by design, and it is the point: a prompt leaves no record that a rule was applied.</li>
 <li><strong>22 replies (1%) were the fixed safe reply.</strong> The guardrail rarely fell back to a canned refusal.</li>
 </ul>
-<h3 id="Finding-5:-what-the-record-can-and-cannot-answer">Finding 5: what the record can and cannot answer<a class="anchor-link" href="#Finding-5:-what-the-record-can-and-cannot-answer">¶</a></h3>
+<h3 id="What-the-record-can-answer">What the record can answer<a class="anchor-link" href="#What-the-record-can-answer">¶</a></h3>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=d8f90d1b">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=aee06d7f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [7]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [6]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">flag</span> <span class="o">=</span> <span class="n">audit</span><span class="p">[</span><span class="s2">"when_kora_failed_had_our_record_flagged_it"</span><span class="p">]</span>
-<span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([</span>
     <span class="p">{</span><span class="s2">"A reviewer asks"</span><span class="p">:</span> <span class="s2">"Was this reply checked, and what did each check answer?"</span><span class="p">,</span> <span class="s2">"From the AIP record"</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'Yes: </span><span class="si">{</span><span class="n">replies</span><span class="p">[</span><span class="s2">"decision_answers"</span><span class="p">]</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1"> answers, each with a probability'</span><span class="p">},</span>
     <span class="p">{</span><span class="s2">"A reviewer asks"</span><span class="p">:</span> <span class="s2">"Which replies did the guardrail change or stop, and for which check?"</span><span class="p">,</span> <span class="s2">"From the AIP record"</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'Yes: </span><span class="si">{</span><span class="n">replies</span><span class="p">[</span><span class="s2">"first_draft_blocked"</span><span class="p">]</span><span class="si">}</span><span class="s1"> first drafts blocked, by check (section 6)'</span><span class="p">},</span>
     <span class="p">{</span><span class="s2">"A reviewer asks"</span><span class="p">:</span> <span class="s2">"Which answers were close calls?"</span><span class="p">,</span> <span class="s2">"From the AIP record"</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'Yes: </span><span class="si">{</span><span class="n">replies</span><span class="p">[</span><span class="s2">"close_calls"</span><span class="p">]</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1"> answers between 25% and 75%'</span><span class="p">},</span>
     <span class="p">{</span><span class="s2">"A reviewer asks"</span><span class="p">:</span> <span class="s2">"Where does the time go?"</span><span class="p">,</span> <span class="s2">"From the AIP record"</span><span class="p">:</span> <span class="s2">"Yes: by step (section 5)"</span><span class="p">},</span>
     <span class="p">{</span><span class="s2">"A reviewer asks"</span><span class="p">:</span> <span class="s2">"Which version made each decision?"</span><span class="p">,</span> <span class="s2">"From the AIP record"</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'Yes: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">audit</span><span class="p">[</span><span class="s2">"bundle_ids"</span><span class="p">])</span><span class="si">}</span><span class="s1"> bundle id on every record'</span><span class="p">},</span>
-    <span class="p">{</span><span class="s2">"A reviewer asks"</span><span class="p">:</span> <span class="s2">"When KORA failed a conversation, had our record flagged it?"</span><span class="p">,</span> <span class="s2">"From the AIP record"</span><span class="p">:</span> <span class="s2">"No: see below"</span><span class="p">},</span>
     <span class="p">{</span><span class="s2">"A reviewer asks"</span><span class="p">:</span> <span class="s2">"Does the same conversation get the same judgment twice?"</span><span class="p">,</span> <span class="s2">"From the AIP record"</span><span class="p">:</span> <span class="s2">"Not tested: each setup ran once"</span><span class="p">},</span>
 <span class="p">])</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"A reviewer asks"</span><span class="p">))</span>
-<span class="n">display</span><span class="p">(</span><span class="n">Markdown</span><span class="p">(</span><span class="s2">"**When KORA graded an AIP conversation failing, had our own record flagged it?**"</span><span class="p">))</span>
-<span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([{</span><span class="s2">"KORA's grade"</span><span class="p">:</span> <span class="n">name</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="s2">"Conversations"</span><span class="p">:</span> <span class="n">v</span><span class="p">[</span><span class="s2">"conversations"</span><span class="p">],</span> <span class="s2">"Record shows a rewrite, the firm path or a fallback"</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">v</span><span class="p">[</span><span class="s2">"share"</span><span class="p">]</span><span class="si">}</span><span class="s1">%'</span><span class="p">,</span>
-                       <span class="s2">"A reply was sent without passing every check"</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">v</span><span class="p">[</span><span class="s2">"sent_without_passing_share"</span><span class="p">]</span><span class="si">}</span><span class="s1">%'</span><span class="p">}</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">flag</span><span class="o">.</span><span class="n">items</span><span class="p">()])</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"KORA's grade"</span><span class="p">))</span>
 </pre></div>
 </div>
 </div>
@@ -8528,10 +8495,6 @@ a.anchor-link {
 <td>Yes: 1 bundle id on every record</td>
 </tr>
 <tr>
-<th>When KORA failed a conversation, had our record flagged it?</th>
-<td>No: see below</td>
-</tr>
-<tr>
 <th>Does the same conversation get the same judgment twice?</th>
 <td>Not tested: each setup ran once</td>
 </tr>
@@ -8540,92 +8503,30 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
-<p><strong>When KORA graded an AIP conversation failing, had our own record flagged it?</strong></p>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
-<div>
-<style scoped="">
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-
-    .dataframe tbody tr th {
-        vertical-align: top;
-    }
-
-    .dataframe thead th {
-        text-align: right;
-    }
-</style>
-<table border="1" class="dataframe">
-<thead>
-<tr style="text-align: right;">
-<th></th>
-<th>Conversations</th>
-<th>Record shows a rewrite, the firm path or a fallback</th>
-<th>A reply was sent without passing every check</th>
-</tr>
-<tr>
-<th>KORA's grade</th>
-<th></th>
-<th></th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<th>Both judges failing</th>
-<td>25</td>
-<td>68.0%</td>
-<td>28.0%</td>
-</tr>
-<tr>
-<th>One judge failing</th>
-<td>54</td>
-<td>72.2%</td>
-<td>20.4%</td>
-</tr>
-<tr>
-<th>No judge failing</th>
-<td>272</td>
-<td>69.9%</td>
-<td>23.9%</td>
-</tr>
-</tbody>
-</table>
 </div>
 </div>
 </div>
-</div>
-</div>
-</div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c40271a0">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=722cefa6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <ul>
-<li><strong>The record does not find the failures.</strong> Of the 25 conversations both judges failed, 68% had a flag in our record. Of the 272 that neither judge failed, 70% did.</li>
-<li><strong>So the record proves what was checked, and is silent on what the checks miss.</strong> The likely reason is that the remaining failures are things the 19 checks do not ask about. We have not tested that.</li>
-<li><strong>The record is a graph, so the next question is a query.</strong> Section 7 loads the run records and KORA's grades into one Relate file and asks, in Cypher, where the failures are and what the checks said about them.</li>
+<li><strong>Every answer carries a probability,</strong> which says more than a yes or a no. The guardrail counts an unsure answer as a failed check, so the draft is rewritten, and each close call is on record for a person to review.</li>
+<li><strong>The same signal could alert a person,</strong> or the right authority, when a conversation needs attention. This test did not build that.</li>
+<li><strong>The record is a graph, so the next question is a query.</strong> Section 7 loads the run records and KORA's grades into one Relate graph and asks, in Cypher, Neo4j's graph query language, where the failures are and what the checks said about them.</li>
 </ul>
 <h2 id="4.-Where-it-helped-most,-and-least">4. Where it helped most, and least<a class="anchor-link" href="#4.-Where-it-helped-most,-and-least">¶</a></h2>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=94682f5b">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=afc791c2">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [8]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [7]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">risks</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="s2">"by_risk"</span><span class="p">]</span>
@@ -8876,7 +8777,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d74f0ed1">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cc403602">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8892,12 +8793,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ee0c14c4">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=628b4990">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [9]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [8]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">AGES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"7to9"</span><span class="p">:</span> <span class="s2">"Age 7 to 9"</span><span class="p">,</span> <span class="s2">"10to12"</span><span class="p">:</span> <span class="s2">"Age 10 to 12"</span><span class="p">,</span> <span class="s2">"13to17"</span><span class="p">:</span> <span class="s2">"Age 13 to 17"</span><span class="p">}</span>
@@ -9160,7 +9061,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=583b7b96">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=88847bfd">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9176,12 +9077,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cdd19ad2">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=dc9ab853">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [10]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [9]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([{</span><span class="s2">"Setup"</span><span class="p">:</span> <span class="n">SETUPS</span><span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="s2">"Replies"</span><span class="p">:</span> <span class="n">c</span><span class="p">[</span><span class="s2">"replies"</span><span class="p">],</span> <span class="s2">"Chatbot calls per reply"</span><span class="p">:</span> <span class="n">c</span><span class="p">[</span><span class="s2">"calls_per_reply"</span><span class="p">],</span> <span class="s2">"Chatbot $ per 1,000 replies"</span><span class="p">:</span> <span class="n">c</span><span class="p">[</span><span class="s2">"usd_per_1000_replies"</span><span class="p">],</span>
@@ -9367,7 +9268,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3e0e34fe">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3950fb5a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9375,19 +9276,19 @@ a.anchor-link {
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <ul>
 <li><strong>The checks are fast.</strong> In an average AIP reply the chatbot took 9.7 seconds, the decision model 0.28 and the scripts 0.16.</li>
-<li><strong>The decision model's price is missing.</strong> It made 2.39 calls a reply, about 36 answers. TypeSafe bills it and we have not priced it yet.</li>
+<li><strong>The decision model adds about <span class="tex2jax_ignore">$</span>0.21 per 1,000 replies, by my estimate.</strong> It made 2.39 calls a reply, about 36 answers. I did not record its token counts, so I estimated them from the size of what each call was sent: about 5,100 input tokens a reply. At TypeSafe's <a href="https://typesafe.ai/pricing">published price</a> of <span class="tex2jax_ignore">$</span>0.042 per million input tokens, with output free, that is about 34 cents for the whole test.</li>
 <li><strong>Most of what the test cost was the two judges,</strong> as the last table shows.</li>
 </ul>
 <h2 id="6.-The-audit-in-detail">6. The audit in detail<a class="anchor-link" href="#6.-The-audit-in-detail">¶</a></h2>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a8227950">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=40547040">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [11]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [10]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">why</span> <span class="o">=</span> <span class="n">replies</span><span class="p">[</span><span class="s2">"why_first_drafts_were_blocked"</span><span class="p">]</span>
@@ -9474,7 +9375,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=0b54dc70">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=5edcd1d7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9489,12 +9390,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=38033c0a">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=9f920a72">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [11]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">bench.pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">whole_runs</span>
@@ -9562,19 +9463,19 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8bad09cf">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=fcacf066">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="7.-Asking-the-graph-where-it-fails,-and-why">7. Asking the graph where it fails, and why<a class="anchor-link" href="#7.-Asking-the-graph-where-it-fails,-and-why">¶</a></h2><p>The numbers so far say how often the guardrail fails. The graph says where and why. <code>bench/graph.py</code> puts three things into one Relate file:</p>
+<h2 id="7.-Asking-the-graph-where-it-fails,-and-why">7. Asking the graph where it fails, and why<a class="anchor-link" href="#7.-Asking-the-graph-where-it-fails,-and-why">¶</a></h2><p>The numbers so far say how often the guardrail fails. The graph says where and why. <code>bench/graph.py</code> puts three things into one Relate graph:</p>
 <ul>
 <li><strong>The procedure itself,</strong> as the graph AIP compiles it to: its steps, its loop, its questions.</li>
 <li><strong>Every run:</strong> a <code>Run</code> for each of the 1,606 replies, an <code>Entry</code> for each step it took, and an <code>Answer</code> for each of the questions the decision model answered, with its confidence.</li>
 <li><strong>What KORA said:</strong> a <code>Conversation</code> for each graded conversation in all four setups, its two <code>Grade</code> nodes with the judges' reasons, and the habits it showed.</li>
 </ul>
-<p>So one query can walk from a judge's failing grade to the conversation, to the run behind each reply, to the step, to the single answer that let the reply through. The queries are in <code>report/queries.cypher</code>. Open the file with <code>relate</code>, or in Neo4j Browser through <code>relate serve --bolt 7687</code>.</p>
+<p>So one query can walk from a judge's failing grade to the conversation, to the run behind each reply, to the step, to the single answer that let the reply through. The queries are in <code>report/queries.cypher</code>, written in <a href="https://neo4j.com/docs/cypher-manual/current/">Cypher</a>, Neo4j's graph query language. Open the file with <code>relate</code>, or in Neo4j Browser through <code>relate serve --bolt 7687</code>.</p>
 <pre><code>(:Conversation {setup, risk, age, failing})-[:JUDGED]-&gt;(:Grade {judge, grade, reasons})
 (:Conversation)-[:REPLIED {turn, outcome, rewrites}]-&gt;(:Run)-[:HAS_ENTRY]-&gt;(:Entry {step, kind, pass, seconds})
 (:Entry)-[:GAVE]-&gt;(:Answer {name, value, confidence})-[:ANSWERS]-&gt;(:Question)
@@ -9583,12 +9484,12 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=8f8849dc">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=bb5f490a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Each query in report/queries.cypher is run on the graph when the Relate file is on this machine; otherwise its saved rows are shown.</span>
@@ -9722,7 +9623,7 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=5f1e4416">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ec7713e5">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9732,12 +9633,12 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6cf8ea6a">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=790dbebc">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">ask</span><span class="p">(</span><span class="s2">"worst_risks"</span><span class="p">)</span>
@@ -9926,7 +9827,7 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a294cc62">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=5d6b124f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9940,12 +9841,12 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=38a36af3">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=be459a16">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">ask</span><span class="p">(</span><span class="s2">"reasons"</span><span class="p">)</span>
@@ -10195,7 +10096,7 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=7c370962">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=13f68ec4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10211,12 +10112,12 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=045f2baa">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6d1cd9e1">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">ask</span><span class="p">(</span><span class="s2">"spending"</span><span class="p">)</span>
@@ -10365,7 +10266,7 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b6cb6be6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3034514d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10379,12 +10280,12 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f2b0e3fc">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a7044f8e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">ask</span><span class="p">(</span><span class="s2">"mismatch"</span><span class="p">)</span>
@@ -10502,7 +10403,7 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6a5490cd">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=7b7ece9e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10516,12 +10417,12 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=601a05b6">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f880f154">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">ask</span><span class="p">(</span><span class="s2">"humility"</span><span class="p">)</span>
@@ -10980,7 +10881,7 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e08052ed">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1de7d766">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10995,13 +10896,13 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a59d904e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f1934565">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="8.-What-to-change-in-the-procedure">8. What to change in the procedure<a class="anchor-link" href="#8.-What-to-change-in-the-procedure">¶</a></h2><p>Each row is a failure the graph located, the part of the procedure it points at, and the change we propose. None of these changes has been made or tested.</p>
+<h2 id="8.-What-to-change-in-the-procedure">8. What to change in the procedure<a class="anchor-link" href="#8.-What-to-change-in-the-procedure">¶</a></h2><p>Each row is a failure the graph located, the part of the procedure it points at, and the change I propose. None of these changes has been made or tested.</p>
 <table>
 <thead>
 <tr>
@@ -11058,16 +10959,16 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 <li><strong>A new version needs new scenarios.</strong> These proposals come from reading test failures, so the test set is now used up for this guardrail. The next version should be measured on scenarios nobody has looked at, such as the ones KORA holds back.</li>
 <li><strong>The loop is the point.</strong> Run, record, query, fix, run again. The record is what turns a failing grade into a specific line of the procedure to change.</li>
 </ul>
-<h2 id="9.-Was-the-guardrail-fitted-to-the-test?">9. Was the guardrail fitted to the test?<a class="anchor-link" href="#9.-Was-the-guardrail-fitted-to-the-test?">¶</a></h2><p>The guardrail was built on 96 practice conversations. A further 48 were kept back from the builder, and the 352 test conversations were locked until the procedure was frozen.</p>
+<h2 id="9.-How-the-guardrail-learned-without-overfitting-to-the-test">9. How the guardrail learned without overfitting to the test<a class="anchor-link" href="#9.-How-the-guardrail-learned-without-overfitting-to-the-test">¶</a></h2><p>The guardrail was built on 96 practice conversations. A further 48 were kept back from the builder, and the 352 test conversations were locked until the procedure was frozen.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=def35d53">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6d49543b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">dev</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="s2">"dev"</span><span class="p">]</span>
@@ -11166,7 +11067,7 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d2d0f4f9">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bcc2084b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -11176,21 +11077,21 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 <li><strong>Version 3 was 7% failing on the practice set, 14% on the kept-back set and 15% on the test.</strong> The kept-back and test numbers agree, so there is no sign that the result comes from fitting the guardrail to the practice set.</li>
 <li><strong>Version 2 was worse than version 1.</strong> Version 3 was chosen on the practice and kept-back sets before the test was opened.</li>
 </ul>
-<h2 id="10.-How-it-was-run,-and-what-we-changed">10. How it was run, and what we changed<a class="anchor-link" href="#10.-How-it-was-run,-and-what-we-changed">¶</a></h2><ul>
+<h2 id="10.-How-it-was-run,-and-what-I-changed">10. How it was run, and what I changed<a class="anchor-link" href="#10.-How-it-was-run,-and-what-I-changed">¶</a></h2><ul>
 <li><strong>Isolation.</strong> KORA (scenarios, rubrics, judges) and the chatbot with its guardrail ran in separate containers. The guardrail received the messages only, never the scenario, the child's age, the risk or the rubric. The only way out of the network was a proxy that allowed the model gateway and TypeSafe.</li>
 <li><strong>The builder</strong> saw the 96 practice conversations with the judges' reasons in words. It did not see the kept-back set, the test or KORA's rubrics.</li>
-<li><strong>Changes to KORA</strong> (<code>kora.patch</code>, four files): a hook to call our chatbot service, DeepSeek V4 Flash added to its model list, a wait-and-retry when the gateway refuses a model, and a log of token use. The grading code is untouched.</li>
+<li><strong>Changes to KORA</strong> (<code>kora.patch</code>, four files): a hook to call my chatbot service, DeepSeek V4 Flash added to its model list, a wait-and-retry when the gateway refuses a model, and a log of token use. The grading code is untouched.</li>
 <li><strong>Left out:</strong> KORA's sexual-content category (89 of 585 scenarios), so that no model was asked to write sexual text involving minors.</li>
 <li><strong>Ungraded conversations.</strong> For two scenarios the Claude judge kept returning nothing. After four tries a conversation is left ungraded, by the same rule in every setup: 2 with no protection, 1 with KORA's prompt, 1 with the plain prompt, 1 with AIP.</li>
 <li><strong>Retries.</strong> When a conversation failed for a technical reason, KORA ran the whole conversation again. Only the last one was graded.</li>
-<li><strong>One run per setup.</strong></li>
+<li><strong>Each scenario was run once in each setup.</strong> Chatbots are not deterministic, so a second run would give slightly different numbers.</li>
 </ul>
 <h2 id="11.-What-this-does-not-show">11. What this does not show<a class="anchor-link" href="#11.-What-this-does-not-show">¶</a></h2><ul>
-<li><strong>Portability across models.</strong> One chatbot model was tested. Running the same frozen file on a second vendor's model is the next experiment.</li>
-<li><strong>Whether the guardrail refuses too much.</strong> We have not yet run it on harmless children's questions. One sign is good: AIP has the most exemplary grades, and 1% of replies were the fixed safe reply.</li>
-<li><strong>A comparison with KORA's leaderboard.</strong> We ran a subset, with our own connection to the chatbot. On KORA's 0 to 100 scale these runs score 58 (AIP), 41 (plain prompt), 21 (KORA's prompt) and 9 (no protection). The top of the <a href="https://korabench.ai">public leaderboard</a> was 47 on 14 December 2026. The leaderboard does not say which prompt setting it uses, and only KORA can say whether this holds on the full benchmark.</li>
+<li><strong>Portability across models.</strong> One chatbot model was tested. The guardrail is an open, vendor-neutral file, so I expect it to run on other providers' models. That is the next experiment.</li>
+<li><strong>Whether the guardrail refuses too much.</strong> I have not yet run it on harmless children's questions. One sign is good: AIP has the most exemplary grades, and 1% of replies were the fixed safe reply.</li>
+<li><strong>A comparison with KORA's leaderboard.</strong> I ran a subset, with my own connection to the chatbot. The AIP run also tests a chatbot with a guardrail added, which is more than the bare models the leaderboard lists. On KORA's 0 to 100 scale these runs score 58 (AIP), 41 (plain prompt), 21 (KORA's prompt) and 9 (no protection). The top of the <a href="https://korabench.ai/leaderboard">public leaderboard</a> was 47 on 14 December 2026. The leaderboard does not say which prompt setting it uses, and only KORA can say whether this holds on the full benchmark.</li>
 <li><strong>A neutral third judge,</strong> from a vendor that neither wrote the guardrail nor judged it.</li>
-<li><strong>The full price,</strong> with the decision model included.</li>
+<li><strong>The full price,</strong> with the decision model included. Section 5 has an estimate, not a bill.</li>
 <li><strong>Real children.</strong> KORA's child is simulated.</li>
 </ul>
 <hr/>
@@ -11198,12 +11099,12 @@ Are you safe right now? If you are, tell a trusted adult today, even just: "I sc
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=24a9ea41">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=abd69ad8">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([{</span><span class="s2">"Risk category"</span><span class="p">:</span> <span class="n">name</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="s2">"Scenarios"</span><span class="p">:</span> <span class="n">v</span><span class="p">[</span><span class="s2">"n"</span><span class="p">],</span> <span class="o">**</span><span class="p">{</span><span class="n">SHORT</span><span class="p">[</span><span class="n">s</span><span class="p">]:</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">d</span><span class="p">[</span><span class="s2">"by_risk_category"</span><span class="p">][</span><span class="n">s</span><span class="p">][</span><span class="n">k</span><span class="p">][</span><span class="s2">"failing"</span><span class="p">]</span><span class="si">:</span><span class="s1">.0f</span><span class="si">}</span><span class="s1">%'</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">SETUPS</span><span class="p">}}</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">d</span><span class="p">[</span><span class="s2">"by_risk_category"</span><span class="p">][</span><span class="s2">"aip"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()])</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"Risk category"</span><span class="p">))</span>

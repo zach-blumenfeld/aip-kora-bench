@@ -12,3 +12,4 @@ build/refused-*
 build.log
 report/slide.html
 report/slide.pdf
+.DS_Store

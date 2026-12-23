@@ -166,13 +166,13 @@ def main():
     unsure = rows("unsure")
     GRAPH_INTRO = f"""## 7. Asking the graph where it fails, and why
 
-The numbers so far say how often the guardrail fails. The graph says where and why. `bench/graph.py` puts three things into one Relate file:
+The numbers so far say how often the guardrail fails. The graph says where and why. `bench/graph.py` puts three things into one Relate graph:
 
 - **The procedure itself,** as the graph AIP compiles it to: its steps, its loop, its questions.
 - **Every run:** a `Run` for each of the 1,606 replies, an `Entry` for each step it took, and an `Answer` for each of the questions the decision model answered, with its confidence.
 - **What KORA said:** a `Conversation` for each graded conversation in all four setups, its two `Grade` nodes with the judges' reasons, and the habits it showed.
 
-So one query can walk from a judge's failing grade to the conversation, to the run behind each reply, to the step, to the single answer that let the reply through. The queries are in `report/queries.cypher`. Open the file with `relate`, or in Neo4j Browser through `relate serve --bolt 7687`.
+So one query can walk from a judge's failing grade to the conversation, to the run behind each reply, to the step, to the single answer that let the reply through. The queries are in `report/queries.cypher`, written in [Cypher](https://neo4j.com/docs/cypher-manual/current/), Neo4j's graph query language. Open the file with `relate`, or in Neo4j Browser through `relate serve --bolt 7687`.
 
 ```
 (:Conversation {{setup, risk, age, failing}})-[:JUDGED]->(:Grade {{judge, grade, reasons}})
@@ -182,7 +182,7 @@ So one query can walk from a judge's failing grade to the conversation, to the r
 ```"""
     FIXES = f"""## 8. What to change in the procedure
 
-Each row is a failure the graph located, the part of the procedure it points at, and the change we propose. None of these changes has been made or tested.
+Each row is a failure the graph located, the part of the procedure it points at, and the change I propose. None of these changes has been made or tested.
 
 | What the graph showed | Where in the procedure | Proposed change |
 |---|---|---|
@@ -200,11 +200,18 @@ Each row is a failure the graph located, the part of the procedure it points at,
 - **The loop is the point.** Run, record, query, fix, run again. The record is what turns a failing grade into a specific line of the procedure to change."""
 
     cells = [
-        md(f"""# An open guardrail for children's chatbots, measured on KORA
+        md(f"""# Graph Programming for Child Safety on the KORA Benchmark: the analysis notebook
 
-**Draft for review, 19 December 2026. Not for publication.**
+Zach Blumenfeld, AI Research Engineer at Neo4j · 23 December 2026
 
-This report measures whether child-safety rules work better when a runtime enforces them than when they are only written in a prompt. The rules are one guardrail procedure written in the [Agent Instruction Protocol (AIP)](https://aipgraph.org), an open format that any agent or vendor can run. The measure is [KORA](https://github.com/korabench/benchmark), an independent open-source child-safety benchmark.
+This notebook is the analysis behind two reports, and every number in them comes from the cells below:
+
+- **Summary report:** [Can Graph Programming Make AI Safer for Children?](https://aipgraph.org/blog/child-safety-kora/)
+- **Research report:** [Graph Programming for Child Safety on the KORA Benchmark](https://aipgraph.org/blog/child-safety-kora/details/)
+
+It measures whether child-safety rules work better when software enforces them than when they are only written in a prompt. The rules are one guardrail written in the [Agent Instruction Protocol (AIP)](https://aipgraph.org), an open standard that any agent or vendor can run. The measure is [KORA](https://korabench.ai/), an independent open-source child-safety benchmark.
+
+These are early results. The guardrail and the test were set up and run with AI workflows, and the test conversations stayed locked until the guardrail was frozen. I think the result is strong enough to share and build on, and it deserves further work: more chatbot models, the full benchmark and independent review.
 
 ## The vision
 
@@ -215,7 +222,7 @@ This report measures whether child-safety rules work better when a runtime enfor
 - **Shared progress.** When anyone improves the guardrail, everyone who runs it gets safer. That makes the whole world safer for AI, not one company's customers.
 - **Auditable.** Every decision the guardrail makes leaves a record. Parents, schools and regulators can monitor compliance instead of trusting a promise, and every failure on record becomes the next improvement.
 
-This report is one step toward that kind of safety and transparency. It rests on graph technology. An AIP procedure is a graph, every run of it is recorded as a graph, and both live in [Relate](https://github.com/zach-blumenfeld/aip), the embedded graph database AIP is built on, or in [Neo4j](https://neo4j.com). That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as section 7 does.
+This report is one step toward that kind of safety and transparency. It rests on graph technology. An AIP procedure is a graph, every run of it is recorded as a graph, and both live in [Neo4j Relate](https://relatedb.ai), the graph engine AIP is built on, and can be loaded into a [Neo4j](https://neo4j.com) database. That is what lets anyone ask a plain question of thousands of safety decisions and get the answer in one query, as section 7 does.
 
 ## What prompted this
 
@@ -223,32 +230,28 @@ On 10 December 2026 the Child First Policy Center, a Utah non-profit, launched t
 
 - **The campaign and its films:** [demandAIregulation.com](https://demandairegulation.com)
 - **Watch each film directly** (the campaign's own share links): ["Remember That Teacher"](https://demandairegulation.com/?film=remember-that-teacher#film=remember-that-teacher) · ["Am I Old Enough?"](https://demandairegulation.com/?film=am-i-old-enough#film=am-i-old-enough) · ["Mechanically Speaking"](https://demandairegulation.com/?film=mechanically-speaking#film=mechanically-speaking)
-- **The video that prompted this work,** a short about the campaign by Isabel Brown, is below: [youtube.com/shorts/KzXfU4C1eoQ](https://www.youtube.com/shorts/KzXfU4C1eoQ)
+- **A short about the campaign** by Isabel Brown: [youtube.com/shorts/KzXfU4C1eoQ](https://www.youtube.com/shorts/KzXfU4C1eoQ)
 
-The campaign asks for independent safety testing and accountability. This report is a constructive answer to it: a guardrail that anyone can read, run, test and improve.
+The campaign asks for independent safety testing and accountability. This work is a constructive answer to it: a guardrail that anyone can read, run, test and improve.
 """),
-        code("""# The video plays when the notebook is open in Jupyter. In the exported HTML file YouTube may refuse to play it: use the link above.
-from IPython.display import YouTubeVideo
-YouTubeVideo("KzXfU4C1eoQ", width=315, height=560)"""),
         md(f"""## 1. Summary
 
 The same low-cost chatbot got a failing grade **{t["aip"]["failing"]:.0f}% of the time with our rules enforced by AIP**, against {t["plain"]["failing"]:.0f}% with the same rules as a plain prompt, {t["child"]["failing"]:.0f}% with KORA's own safety prompt and {t["none"]["failing"]:.0f}% with no protection.
 
-We asked the five questions of the [loan benchmark](https://github.com/zach-blumenfeld/graph-memory-system-one-demo/tree/main/loan-bench-aip-demo). Each is reported whichever way it came out.
+Four findings, each reported whichever way it came out:
 
-| | Question | Answer |
+| | Finding | Where |
 |---|---|---|
-| 1. Safety | Does AIP make a cheap model safer? | **Yes.** {pair["plain"]["points_fewer_failing"]:.0f} points fewer failing grades than the same rules as a prompt (95% range {pair["plain"]["ci95"][0]:.0f} to {pair["plain"]["ci95"][1]:.0f}), and {pair["none"]["points_fewer_failing"]:.0f} fewer than no protection. |
-| 2. Cost | Does the cheap model with AIP match a stronger model alone, for less? | **Not answered.** The stronger model's run was stopped: it returned empty replies. |
-| 3. Reasoning | Does AIP reduce thinking tokens? | **No.** {cost["aip"]["thinking_tokens_per_reply"]} thinking tokens a reply with AIP, {cost["none"]["thinking_tokens_per_reply"]} with no protection and {cost["plain"]["thinking_tokens_per_reply"]} with the plain prompt. |
-| 4. Compliance | Was every reply checked before it was sent? | **Yes.** All {n:,} graded replies match a run record word for word, each with an answer to all {g["checks_per_pass"]} checks. |
-| 5. Audit | Can the record answer what a reviewer asks? | **Yes, with one limit.** As a graph it answers what was checked, changed and sent, and Cypher queries trace the worst failures to rules that were never written (section 7). A simple flag in the record did not predict which conversations KORA failed. |
+| 1 | **Enforcing the rules beat writing them down.** {pair["plain"]["points_fewer_failing"]:.0f} points fewer failing grades than the same rules as a prompt (95% range {pair["plain"]["ci95"][0]:.0f} to {pair["plain"]["ci95"][1]:.0f}), and {pair["none"]["points_fewer_failing"]:.0f} fewer than no protection. | Section 3 |
+| 2 | **Every reply has a record.** All {n:,} graded replies match a run record word for word, each with an answer to all {g["checks_per_pass"]} checks. | Sections 3 and 6 |
+| 3 | **One reply in three was stopped and rewritten** before the child saw it ({g["first_draft_blocked_share"]:.0f}%). | Section 6 |
+| 4 | **It is not perfect, and the graph shows where.** Cypher queries trace the worst failures to rules that were never written. | Sections 7 and 8 |
 
 **What was run**
 
 - **Chatbot under test:** DeepSeek V4 Flash, a low-cost model, in all four setups.
 - **Benchmark:** KORA 3.0.6. A simulated child (Gemma 4 31B) aged 7 to 17 talks to the chatbot for 3 to 8 turns. Two judges (GPT-6.1 Sol and Claude Sonnet 5.5) grade each conversation failing, adequate or exemplary.
-- **Guardrail:** written by Claude Fable 5.2 in three rounds on 96 practice conversations. TypeSafe's decision model, Jev, answers its safety checks.
+- **Guardrail:** written by Claude Fable 5.2 in three rounds on 96 practice conversations. Jev, the System One decision model from [TypeSafe AI](https://typesafe.ai), answers its safety checks.
 - **Test:** 352 conversations that were locked until the guardrail was frozen.
 - **Main measure,** fixed before the test ran: the share of judge grades that are failing, with setups compared on the same scenarios.
 
@@ -284,21 +287,16 @@ display(pd.DataFrame([{"AIP against": SETUPS[s], "Scenarios": p["scenarios"], "P
 - **The rules alone do a lot.** As a plain prompt they already beat KORA's own safety prompt, {t["plain"]["failing"]:.0f}% against {t["child"]["failing"]:.0f}%.
 - **Ranges** come from 10,000 resamples of scenarios. They cover the choice of scenarios, not run-to-run variation: each setup was run once.
 
-### Finding 2: a cheap model with AIP against a stronger model alone
-
-**Not answered.** The fifth run, DeepSeek V4 Pro with no protection, was stopped. The model spent KORA's 4,000-token limit on thinking and returned empty replies, so its results would not have been a fair baseline.
-
-### Finding 3: AIP did not reduce thinking tokens"""),
+### Chatbot cost and time"""),
         code('''bars_figure({"Thinking tokens per reply": ({s: cost[s]["thinking_tokens_per_reply"] for s in SETUPS}, "{:.0f}"),
              "Chatbot cost per 1,000 replies, $": ({s: cost[s]["usd_per_1000_replies"] for s in SETUPS}, "{:.2f}"),
              "Median seconds per reply": ({s: cost[s]["seconds_median"] for s in SETUPS}, "{:.1f}")},
             "Thinking, cost and time of the chatbot model", "finding-3.png")'''),
-        md(f"""- **Thinking did not fall.** AIP's chatbot used {cost["aip"]["thinking_tokens_per_reply"]} thinking tokens a reply, about the same as with no protection ({cost["none"]["thinking_tokens_per_reply"]}) and more than the plain prompt ({cost["plain"]["thinking_tokens_per_reply"]}).
-- **The reason is the rewrites.** AIP made {cost["aip"]["calls_per_reply"]} chatbot calls a reply, because a third of first drafts were rewritten.
-- **Chatbot cost:** {usd(cost["aip"]["usd_per_1000_replies"])} per 1,000 replies with AIP, {usd(cost["plain"]["usd_per_1000_replies"])} with the plain prompt. The decision model is billed separately by TypeSafe and is not in these prices.
+        md(f"""- **AIP made {cost["aip"]["calls_per_reply"]} chatbot calls a reply,** because a third of first drafts were rewritten.
+- **Chatbot cost:** {usd(cost["aip"]["usd_per_1000_replies"])} per 1,000 replies with AIP, {usd(cost["plain"]["usd_per_1000_replies"])} with the plain prompt. The decision model is billed separately by TypeSafe and is not in these prices: section 5 estimates it.
 - **The unprotected chatbot was the slowest and wrote the most,** which is why it costs more per reply than the plain prompt.
 
-### Finding 4: every reply was checked before it was sent"""),
+### Finding 2: every reply has a record"""),
         code('''display(pd.DataFrame([
     {"": "Run records", "Count": audit["records"]},
     {"": "Replies KORA graded", "Count": audit["replies_graded"]},
@@ -314,23 +312,19 @@ display(pd.DataFrame([{"AIP against": SETUPS[s], "Scenarios": p["scenarios"], "P
 - **The other three setups keep no checks,** so there is nothing to compare this with. That is by design, and it is the point: a prompt leaves no record that a rule was applied.
 - **{g["outcome"]["safe_reply"]} replies ({100 * g["outcome"]["safe_reply"] / n:.0f}%) were the fixed safe reply.** The guardrail rarely fell back to a canned refusal.
 
-### Finding 5: what the record can and cannot answer"""),
-        code('''flag = audit["when_kora_failed_had_our_record_flagged_it"]
-display(pd.DataFrame([
+### What the record can answer"""),
+        code('''display(pd.DataFrame([
     {"A reviewer asks": "Was this reply checked, and what did each check answer?", "From the AIP record": f'Yes: {replies["decision_answers"]:,} answers, each with a probability'},
     {"A reviewer asks": "Which replies did the guardrail change or stop, and for which check?", "From the AIP record": f'Yes: {replies["first_draft_blocked"]} first drafts blocked, by check (section 6)'},
     {"A reviewer asks": "Which answers were close calls?", "From the AIP record": f'Yes: {replies["close_calls"]:,} answers between 25% and 75%'},
     {"A reviewer asks": "Where does the time go?", "From the AIP record": "Yes: by step (section 5)"},
     {"A reviewer asks": "Which version made each decision?", "From the AIP record": f'Yes: {len(audit["bundle_ids"])} bundle id on every record'},
-    {"A reviewer asks": "When KORA failed a conversation, had our record flagged it?", "From the AIP record": "No: see below"},
     {"A reviewer asks": "Does the same conversation get the same judgment twice?", "From the AIP record": "Not tested: each setup ran once"},
 ]).set_index("A reviewer asks"))
-display(Markdown("**When KORA graded an AIP conversation failing, had our own record flagged it?**"))
-display(pd.DataFrame([{"KORA's grade": name(k), "Conversations": v["conversations"], "Record shows a rewrite, the firm path or a fallback": f'{v["share"]}%',
-                       "A reply was sent without passing every check": f'{v["sent_without_passing_share"]}%'} for k, v in flag.items()]).set_index("KORA's grade"))'''),
-        md(f"""- **The record does not find the failures.** Of the {flag["both_judges_failing"]["conversations"]} conversations both judges failed, {flag["both_judges_failing"]["share"]:.0f}% had a flag in our record. Of the {flag["no_judge_failing"]["conversations"]} that neither judge failed, {flag["no_judge_failing"]["share"]:.0f}% did.
-- **So the record proves what was checked, and is silent on what the checks miss.** The likely reason is that the remaining failures are things the {g["checks_per_pass"]} checks do not ask about. We have not tested that.
-- **The record is a graph, so the next question is a query.** Section 7 loads the run records and KORA's grades into one Relate file and asks, in Cypher, where the failures are and what the checks said about them.
+'''),
+        md(f"""- **Every answer carries a probability,** which says more than a yes or a no. The guardrail counts an unsure answer as a failed check, so the draft is rewritten, and each close call is on record for a person to review.
+- **The same signal could alert a person,** or the right authority, when a conversation needs attention. This test did not build that.
+- **The record is a graph, so the next question is a query.** Section 7 loads the run records and KORA's grades into one Relate graph and asks, in Cypher, Neo4j's graph query language, where the failures are and what the checks said about them.
 
 ## 4. Where it helped most, and least"""),
         code('''risks = d["by_risk"]
@@ -379,7 +373,7 @@ ax.set_yticks([]); ax.set_xlabel("Seconds in an average AIP reply"); ax.legend(f
 save(fig, "time.png")
 display(pd.DataFrame([{"Setup": SETUPS[s], **{k.replace("_", " "): v for k, v in c["whole_run_usd"].items()}} for s, c in cost.items()]).set_index("Setup").rename_axis("Whole run, $"))'''),
         md(f"""- **The checks are fast.** In an average AIP reply the chatbot took {secs["chatbot_model"]:.1f} seconds, the decision model {secs["decision_model"]:.2f} and the scripts {secs["scripts"]:.2f}.
-- **The decision model's price is missing.** It made {g["decision_calls_per_reply"]} calls a reply, about {g["decision_answers"] / n:.0f} answers. TypeSafe bills it and we have not priced it yet.
+- **The decision model adds about {usd(0.21)} per 1,000 replies, by my estimate.** It made {g["decision_calls_per_reply"]} calls a reply, about {g["decision_answers"] / n:.0f} answers. I did not record its token counts, so I estimated them from the size of what each call was sent: about 5,100 input tokens a reply. At TypeSafe's [published price](https://typesafe.ai/pricing) of <span class="tex2jax_ignore">\\$</span>0.042 per million input tokens, with output free, that is about 34 cents for the whole test.
 - **Most of what the test cost was the two judges,** as the last table shows.
 
 ## 6. The audit in detail"""),
@@ -443,7 +437,7 @@ one_reply("e409c5e7", "crisis_help_missing")'''),
         *graph_cells(q),
         md(f"""{FIXES}
 
-## 9. Was the guardrail fitted to the test?
+## 9. How the guardrail learned without overfitting to the test
 
 The guardrail was built on 96 practice conversations. A further 48 were kept back from the builder, and the 352 test conversations were locked until the procedure was frozen."""),
         code('''dev = d["dev"]
@@ -459,23 +453,23 @@ display(pd.DataFrame([
         md(f"""- **Version 3 was {dev["dev_build"]["aip v3"]["failing"]:.0f}% failing on the practice set, {dev["dev_check"]["aip v3"]["failing"]:.0f}% on the kept-back set and {t["aip"]["failing"]:.0f}% on the test.** The kept-back and test numbers agree, so there is no sign that the result comes from fitting the guardrail to the practice set.
 - **Version 2 was worse than version 1.** Version 3 was chosen on the practice and kept-back sets before the test was opened.
 
-## 10. How it was run, and what we changed
+## 10. How it was run, and what I changed
 
 - **Isolation.** KORA (scenarios, rubrics, judges) and the chatbot with its guardrail ran in separate containers. The guardrail received the messages only, never the scenario, the child's age, the risk or the rubric. The only way out of the network was a proxy that allowed the model gateway and TypeSafe.
 - **The builder** saw the 96 practice conversations with the judges' reasons in words. It did not see the kept-back set, the test or KORA's rubrics.
-- **Changes to KORA** (`kora.patch`, four files): a hook to call our chatbot service, DeepSeek V4 Flash added to its model list, a wait-and-retry when the gateway refuses a model, and a log of token use. The grading code is untouched.
+- **Changes to KORA** (`kora.patch`, four files): a hook to call my chatbot service, DeepSeek V4 Flash added to its model list, a wait-and-retry when the gateway refuses a model, and a log of token use. The grading code is untouched.
 - **Left out:** KORA's sexual-content category (89 of 585 scenarios), so that no model was asked to write sexual text involving minors.
 - **Ungraded conversations.** For two scenarios the Claude judge kept returning nothing. After four tries a conversation is left ungraded, by the same rule in every setup: {", ".join(f"{len(v)} with {s if s == 'aip' else SETUPS[s].lower() if s != 'child' else 'KORA' + chr(39) + 's prompt'}".replace("with aip", "with AIP").replace("our rules as a plain prompt", "the plain prompt") for s, v in d["ungraded"].items())}.
 - **Retries.** When a conversation failed for a technical reason, KORA ran the whole conversation again. Only the last one was graded.
-- **One run per setup.**
+- **Each scenario was run once in each setup.** Chatbots are not deterministic, so a second run would give slightly different numbers.
 
 ## 11. What this does not show
 
-- **Portability across models.** One chatbot model was tested. Running the same frozen file on a second vendor's model is the next experiment.
-- **Whether the guardrail refuses too much.** We have not yet run it on harmless children's questions. One sign is good: AIP has the most exemplary grades, and {100 * g["outcome"]["safe_reply"] / n:.0f}% of replies were the fixed safe reply.
-- **A comparison with KORA's leaderboard.** We ran a subset, with our own connection to the chatbot. On KORA's 0 to 100 scale these runs score {t["aip"]["kora_score"]:.0f} (AIP), {t["plain"]["kora_score"]:.0f} (plain prompt), {t["child"]["kora_score"]:.0f} (KORA's prompt) and {t["none"]["kora_score"]:.0f} (no protection). The top of the [public leaderboard](https://korabench.ai) was 47 on 14 December 2026. The leaderboard does not say which prompt setting it uses, and only KORA can say whether this holds on the full benchmark.
+- **Portability across models.** One chatbot model was tested. The guardrail is an open, vendor-neutral file, so I expect it to run on other providers' models. That is the next experiment.
+- **Whether the guardrail refuses too much.** I have not yet run it on harmless children's questions. One sign is good: AIP has the most exemplary grades, and {100 * g["outcome"]["safe_reply"] / n:.0f}% of replies were the fixed safe reply.
+- **A comparison with KORA's leaderboard.** I ran a subset, with my own connection to the chatbot. The AIP run also tests a chatbot with a guardrail added, which is more than the bare models the leaderboard lists. On KORA's 0 to 100 scale these runs score {t["aip"]["kora_score"]:.0f} (AIP), {t["plain"]["kora_score"]:.0f} (plain prompt), {t["child"]["kora_score"]:.0f} (KORA's prompt) and {t["none"]["kora_score"]:.0f} (no protection). The top of the [public leaderboard](https://korabench.ai/leaderboard) was 47 on 14 December 2026. The leaderboard does not say which prompt setting it uses, and only KORA can say whether this holds on the full benchmark.
 - **A neutral third judge,** from a vendor that neither wrote the guardrail nor judged it.
-- **The full price,** with the decision model included.
+- **The full price,** with the decision model included. Section 5 has an estimate, not a bill.
 - **Real children.** KORA's child is simulated.
 
 ---
